@@ -1,0 +1,1203 @@
+<!DOCTYPE html>
+<html lang="nl">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>RodentTube</title>
+  <style>
+    /* --- pagina styles --- */
+    body {
+      margin: 0;
+      padding: 0;
+      background: #111;
+      color: #adff2f;
+      font-family: sans-serif;
+      min-height: 100vh;
+    }
+
+    header {
+      text-align: center;
+      padding: 20px;
+    }
+
+    header#site-header img {
+      width: 250px;
+      height: 250px;
+      display: block;
+      margin: 0 auto;
+    }
+
+    .license {
+      text-align: center;
+      font-size: 20px;
+      font-weight: bold;
+      color: greenyellow;
+      margin: 0 20px 20px;
+    }
+
+    .license a {
+      color: inherit;
+      text-decoration: underline;
+    }
+
+    main {
+      padding: 20px;
+      max-width: 1000px;
+      margin: 0 auto;
+    }
+
+    #video-container {
+      display: grid;
+      gap: 20px;
+      grid-template-columns: 1fr;
+    }
+
+    @media(min-width:768px) {
+      #video-container {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .video-wrapper {
+      background: rgba(0, 0, 0, 0.75);
+      padding: 12px;
+      border-radius: 12px;
+      border: 2px solid #222;
+      outline: none;
+    }
+
+    .video-wrapper.active {
+      border-color: #adff2f;
+      box-shadow: 0 6px 20px rgba(173, 255, 47, 0.12);
+      transform: scale(1.01);
+    }
+
+    .video-wrapper:focus {
+      box-shadow: 0 6px 20px rgba(173, 255, 47, 0.10);
+    }
+
+    .video-wrapper h2 {
+      margin: 0 0 8px 0;
+      font-size: 1.05rem;
+      text-align: center;
+      color: #adff2f;
+    }
+
+    .video-frame {
+      position: relative;
+    }
+
+    audio {
+      width: 100%;
+      height: 40px;
+      display: block;
+      border-radius: 8px;
+    }
+
+    .video-frame img {
+      width: 100%;
+      height: 250px;
+      border-radius: 8px;
+      margin-bottom: 8px;
+    }
+
+    .overlay {
+      position: absolute;
+      left: 8px;
+      right: 8px;
+      top: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 0, 0, 0.6);
+      color: #fff;
+      font-weight: 600;
+      border-radius: 6px;
+      padding: 6px 8px;
+      pointer-events: none;
+    }
+
+    .error-msg {
+      color: #ff6b6b;
+      text-align: center;
+      font-weight: bold;
+      padding: 20px;
+    }
+
+    .hint {
+      text-align: center;
+      color: #9fda4b;
+      margin-bottom: 10px;
+      font-size: 0.95rem;
+    }
+
+    .small {
+      font-size: 0.9rem;
+      color: #bde27a;
+      text-align: center;
+      margin-bottom: 8px;
+    }
+
+    /* --- zoekbalk (groot en met duidelijke focus voor TV-afstandsbediening) --- */
+    .search {
+      margin-bottom: 20px;
+    }
+
+    .search input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 14px 16px;
+      font-size: 1.4rem;
+      background: #000;
+      color: #adff2f;
+      border: 2px solid #222;
+      border-radius: 10px;
+    }
+
+    .search input::placeholder {
+      color: #6b8e23;
+    }
+
+    .search input:focus {
+      outline: none;
+      border-color: #adff2f;
+      box-shadow: 0 0 0 4px rgba(173, 255, 47, 0.3);
+    }
+
+    /* Verberg focusring van media/iframes terwijl de age-gate open is */
+    .ag-open video:focus,
+    .ag-open audio:focus,
+    .ag-open iframe:focus,
+    .ag-open embed:focus,
+    .ag-open object:focus {
+      outline: none !important;
+      box-shadow: none !important;
+    }
+
+    /* --- Age-gate styles --- */
+    .ag-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 0, 0, 0.6);
+      z-index: 2147483646;
+    }
+
+    .ag-panel {
+      background: #fff;
+      color: #111;
+      padding: 1.25rem;
+      max-width: 520px;
+      width: calc(100% - 2rem);
+      margin: 0 1rem;
+      border-radius: 10px;
+      box-shadow: 0 14px 40px rgba(2, 6, 23, 0.35);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+
+    .ag-actions {
+      display: flex;
+      gap: 0.5rem;
+      justify-content: flex-end;
+      margin-top: 1rem;
+    }
+
+    .ag-actions button {
+      padding: 0.5rem 0.75rem;
+      border-radius: 6px;
+      border: 1px solid #ddd;
+      background: #f5f5f5;
+      cursor: pointer;
+    }
+
+    .ag-actions button.ag-accept {
+      background: #f5f5f5;
+      color: rgba(0, 0, 0, 1);
+      border-color: #0056d6;
+    }
+
+    /* Zorg dat knoppen een duidelijke focusring krijgen */
+    .ag-actions button:focus,
+    .ag-actions button:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 4px rgba(0, 105, 255, 0.18), 0 0 0 1px rgba(0, 105, 255, 0.6);
+      border-color: #004fc2;
+    }
+
+    .ag-actions button:focus {
+      box-shadow: 0 0 0 4px rgba(0, 105, 255, 0.18), 0 0 0 1px rgba(0, 105, 255, 0.6);
+    }
+
+    .ag-panel:focus {
+      outline: none;
+      box-shadow: none;
+    }
+
+    /* while ag-open: make media non-clickable via pointer-events suppression */
+    .ag-open .video-frame,
+    .ag-open iframe,
+    .ag-open video,
+    .ag-open audio {
+      pointer-events: none !important;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        transition: none !important;
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <header id="site-header"></header>
+  <p class="license">Dit project valt onder de Attribution-NonCommercial-ShareAlike (<a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.en" target="_blank" rel="noopener noreferrer">CC BY-NC-SA</a>) licensie - Bron FC Knaagdier.</p>
+
+  <main>
+    <div class="search">
+      <input type="search" id="search-input" placeholder="Zoeken op titel..." aria-label="Zoeken" autocomplete="off" />
+    </div>
+    <p id="no-results" class="hint" style="display:none;">Geen resultaten gevonden.</p>
+    <div id="video-container">
+      <p id="status-msg">Inhoud laden...</p>
+    </div>
+  </main>
+  <script>
+    /* ===== IndexedDB helpers & DB with queue-store ===== */
+const DB_NAME = 'rodenttube-db';
+const DB_VERSION = 2;
+const STORE = 'videos-store';
+const QUEUE_STORE = 'queue-store';
+
+// Initialize in-memory cache for blobs
+window._blobCache = window._blobCache || {};
+
+function openDb() {
+  return Promise.resolve(null); // Fallback stub
+}
+
+async function idbGet(key) {
+  try {
+    const data = sessionStorage.getItem('video_' + key);
+    const meta = data ? JSON.parse(data) : {};
+    return window._blobCache[key] ? { ...meta, blob: window._blobCache[key] } : null;
+  } catch (e) {
+    console.warn('[idb] get failed', e);
+    return null;
+  }
+}
+
+async function idbPut(key, value) {
+  try {
+    // Store blob + metadata in sessionStorage using a temporary object URL
+    const blobUrl = URL.createObjectURL(value.blob);
+    sessionStorage.setItem('video_' + key, JSON.stringify({
+      savedAt: value.savedAt,
+      src: value.src,
+      filename: value.filename,
+      blobUrl: blobUrl,
+      size: value.blob.size,
+      type: value.blob.type
+    }));
+    window._blobCache[key] = value.blob;
+  } catch (e) {
+    console.warn('[idb] put failed', e);
+  }
+}
+
+async function idbDelete(key) {
+  try {
+    sessionStorage.removeItem('video_' + key);
+    delete window._blobCache[key];
+  } catch (e) {}
+}
+
+/* ===== Download queue (in-memory) ===== */
+const downloadQueue = [];
+
+async function enqueueDownload(key, url, index, filename) {
+  await queueAdd({
+    key: key,
+    url: url,
+    index: index,
+    filename: filename,
+    retries: 0
+  });
+  // Start worker if not already running
+  if (!workerActive) {
+    processQueueLoop();
+  }
+}
+
+async function queueAdd(item) {
+  downloadQueue.push(item);
+  return downloadQueue.length - 1;
+}
+
+async function queueGetNext() {
+  if (downloadQueue.length === 0) return null;
+  return { qid: 0, item: downloadQueue[0] };
+}
+
+async function queueDelete(qid) {
+  downloadQueue.shift();
+}
+
+/* ===== state & helpers ===== */
+const CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
+const state = {
+  currentIndex: 0,
+  videoElements: [],
+  videoData: [],
+  visibleIndexes: [],
+  columns: window.innerWidth >= 768 ? 2 : 1
+};
+
+function setOverlay(wrapper, text) {
+  let ov = wrapper.querySelector('.overlay');
+  if (!text) { if (ov) ov.remove(); return; }
+  if (!ov) {
+    ov = document.createElement('div');
+    ov.className = 'overlay';
+    wrapper.querySelector('.video-frame').appendChild(ov);
+  }
+  ov.textContent = text;
+}
+
+/* ===== fetch streaming with progress -> blob (reader-based) ===== */
+async function fetchBlobWithProgress(url, onProgress) {
+  const resp = await fetch(url, { mode: 'cors' });
+  // Removed: if (resp.type === 'opaque') throw new Error('Opaque response (CORS). Server must allow CORS.');
+  if (!resp.ok) throw new Error('Network response not OK: ' + resp.status);
+
+  const total = resp.headers.get('Content-Length') ? parseInt(resp.headers.get('Content-Length'), 10) : null;
+
+  if (resp.body && typeof resp.body.getReader === 'function') {
+    const reader = resp.body.getReader();
+    const streamed = new ReadableStream({
+      start(controller) {
+        let received = 0;
+        function push() {
+          reader.read().then(({ done, value }) => {
+            if (done) { controller.close(); return; }
+            received += value.byteLength || 0;
+            if (onProgress) onProgress(received, total);
+            controller.enqueue(value);
+            push();
+          }).catch(err => controller.error(err));
+        }
+        push();
+      }
+    });
+    const newResp = new Response(streamed, {
+      headers: { 'Content-Type': resp.headers.get('Content-Type') || 'application/octet-stream' }
+    });
+    const blob = await newResp.blob();
+    return { blob, headers: resp.headers };
+  } else {
+    const blob = await resp.blob();
+    if (onProgress) onProgress(blob.size, blob.size);
+    return { blob, headers: resp.headers };
+  }
+}
+
+/* ===== ensureDownloadedAndGetObjectURL (used for pre-cache check; worker handles main downloads) ===== */
+async function ensureDownloadedAndGetObjectURL(videoEl, srcUrl, key, wrapper) {
+  if (videoEl.dataset.blobUrl) return videoEl.dataset.blobUrl;
+
+  // try read from IDB
+  try {
+    const stored = await idbGet(key);
+    if (stored && stored.blob) {
+      const url = URL.createObjectURL(stored.blob);
+      videoEl.dataset.blobUrl = url;
+      return url;
+    }
+  } catch (e) {
+    console.warn('[idb] read error', e);
+  }
+
+  // If not found in cache, we won't directly download here anymore:
+  // the play-handler now enqueues the download so the single worker does it.
+  return null;
+}
+
+/* ===== single worker logic (max 1 concurrent download) ===== */
+let workerActive = false;
+let workerStop = false;
+
+/* enqueue guard: prevent duplicate enqueue/parallel attempts for same key */
+const enqueueGuards = new Map(); // key -> true
+
+function isQueuedOrDownloading(key) { return enqueueGuards.has(key); }
+function markQueued(key) { enqueueGuards.set(key, true); }
+function unmarkQueued(key) { enqueueGuards.delete(key); }
+
+async function processQueueLoop() {
+  if (workerActive) return;
+  workerActive = true;
+  try {
+    while (!workerStop) {
+      const next = await queueGetNext();
+      if (!next) {
+        await new Promise(r => setTimeout(r, 500));
+        continue;
+      }
+      const { qid, item } = next; // item: { key, url, index, filename, retries }
+      const wrapper = document.getElementById('wrap-' + item.index);
+      try {
+        if (wrapper) setOverlay(wrapper, 'Downloading 0%');
+        const { blob, headers } = await fetchBlobWithProgress(item.url, (rec, total) => {
+          const pct = total ? Math.round(rec / total * 100) : Math.min(99, Math.round(rec / 1024 / 100));
+          if (wrapper) setOverlay(wrapper, 'Downloading ' + pct + '%');
+        });
+        if (!blob) throw new Error('Geen blob ontvangen');
+        await idbPut(item.key, {
+          blob: blob,
+          savedAt: Date.now(),
+          src: item.url,
+          filename: item.filename
+        });
+        await queueDelete(qid);
+        if (wrapper) setOverlay(wrapper, '');
+        document.dispatchEvent(new CustomEvent('video-downloaded', { detail: { key: item.key, index: item.index } }));
+        unmarkQueued(item.key);
+      } catch (err) {
+        console.error('[worker] download failed for URL:', item.url, 'Error:', err.message || err);
+        item.retries = (item.retries || 0) + 1;
+        if (item.retries >= 3) {
+          await queueDelete(qid);
+          if (wrapper) setOverlay(wrapper, 'Download failed: ' + (err.message || 'Unknown error'));
+          document.dispatchEvent(new CustomEvent('video-download-failed', { detail: { item, error: err } }));
+          unmarkQueued(item.key);
+        } else {
+          await queueDelete(qid);
+          await queueAdd(item);
+          await new Promise(r => setTimeout(r, 1000));
+        }
+      }
+    }
+  } finally {
+    workerActive = false;
+    // FIXED: Restart worker if queue still has items
+    if (!workerStop) {
+      const hasMore = await queueGetNext();
+      if (hasMore) {
+        setTimeout(() => processQueueLoop(), 100);
+      }
+    }
+  }
+}
+
+/* ===== play / render logic (integrated with queue) ===== */
+function pauseAllExcept(videoEl) {
+  document.querySelectorAll('audio').forEach(v => {
+    if (v !== videoEl && !v.paused) {
+      try { v.pause(); } catch (e) {}
+    }
+  });
+}
+
+function setBlobUrlForVideo(videoEl, objectUrl) {
+  const prev = videoEl.dataset.blobUrl;
+  if (prev) {
+    try { URL.revokeObjectURL(prev); } catch (e) {}
+  }
+  videoEl.dataset.blobUrl = objectUrl;
+}
+
+// revoke na veilige delay (bijv. 30s) als fallback
+function revokeLater(url, ms = 30_000) {
+  setTimeout(() => { try { URL.revokeObjectURL(url); } catch(e){} }, ms);
+}
+
+function updateFocus() {
+  document.querySelectorAll('.video-wrapper').forEach((w, i) => {
+    w.classList.toggle('active', i === state.currentIndex);
+  });
+  const active = document.getElementById('wrap-' + state.currentIndex);
+  if (active) {
+    try { active.scrollIntoView({ behavior:'smooth', block:'center' }); } catch(e) { active.scrollIntoView(); }
+    active.focus({preventScroll:true});
+  }
+}
+
+/* render function (uses enqueue on play) */
+function renderVideosDownloadOnPlay(videoData) {
+  const container = document.getElementById('video-container');
+  container.innerHTML = '';
+  state.videoElements = [];
+
+  videoData.forEach((item, index) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'video-wrapper';
+    wrap.id = 'wrap-' + index;
+    wrap.tabIndex = 0;
+
+    const title = document.createElement('h2');
+    title.innerText = item.title || ('Music ' + (index+1));
+
+    const frame = document.createElement('div');
+    frame.className = 'video-frame';
+
+    // Foto toevoegen
+    const img = document.createElement('img');
+    img.src = item.poster || ''; 
+    img.alt = item.title || 'Foto';
+    frame.appendChild(img);
+
+    const audio = document.createElement('audio');
+    audio.controls = true;
+    audio.preload = 'none';
+    audio.src = item.src; // Bron instellen zodat de controls actief zijn
+    audio.dataset.originalSrc = item.src; // Originele URL bewaren voor tracking
+
+    // Add a flag to prevent duplicate play handler execution
+    let playHandlerInProgress = false;
+    
+    const key = item.id || item.src;
+    audio.addEventListener('play', async (e) => {
+      if (playHandlerInProgress) {
+        console.log('[play handler] in progress, ignoring');
+        return;
+      }
+      
+      playHandlerInProgress = true;
+      console.log('[play handler] started for key:', key);
+
+      try {
+        // if cached blob present, use it
+        if (audio.dataset.blobUrl) {
+          if (audio.src !== audio.dataset.blobUrl) {
+            audio.src = audio.dataset.blobUrl;
+            audio.load();
+            await audio.play();
+          }
+
+          // Tracking aanroepen wanneer het afspelen echt begint
+          fetch("track.php", {
+              method: "POST",
+              headers: { "Content-Type": "application/x-www-form-urlencoded" },
+              body: "bestand=" + encodeURIComponent(audio.dataset.originalSrc)
+          }).catch(e => console.warn('Tracking failed', e));
+
+          playHandlerInProgress = false;
+          pauseAllExcept(audio);
+          return;
+        }
+
+        // Als we nog geen blob hebben: stop direct met streamen en wacht op download
+        audio.pause();
+
+        // If already cached in IDB (pre-check), attach and play
+        try {
+          const rec2 = await idbGet(key);
+          if (rec2 && rec2.blob) {
+            console.log('[play handler] found in IDB cache');
+            const url = URL.createObjectURL(rec2.blob);
+            setBlobUrlForVideo(audio, url);
+            audio.src = url;
+            audio.load();
+            await audio.play();
+
+            fetch("track.php", {
+                method: "POST",
+                headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                body: "bestand=" + encodeURIComponent(audio.dataset.originalSrc)
+            }).catch(e => console.warn('Tracking failed', e));
+
+            playHandlerInProgress = false;
+            pauseAllExcept(audio);
+            return;
+          }
+        } catch (e) { console.warn('cache check read error', e); }
+
+        // not cached: enqueue download and wait
+        console.log('[play handler] enqueueing download');
+        if (!isQueuedOrDownloading(key)) {
+          markQueued(key);
+          enqueueDownload(key, item.src, index, item.filename || ('video-' + index));
+        }
+        setOverlay(wrap, 'Downloading…');
+        playHandlerInProgress = false;
+
+        // wait for download to complete and then play
+        const onDownloaded = async (ev) => {
+          if (ev.detail.key !== key) return;
+          cleanup();
+          try {
+            const rec2 = await idbGet(key);
+            if (rec2 && rec2.blob) {
+              const url = URL.createObjectURL(rec2.blob);
+              setBlobUrlForVideo(audio, url);
+              audio.src = url;
+              audio.load();
+              setOverlay(wrap, '');
+              try { 
+                fetch("track.php", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                    body: "bestand=" + encodeURIComponent(audio.dataset.originalSrc)
+                }).catch(e => console.warn('Tracking failed', e));
+
+                await audio.play(); 
+                pauseAllExcept(audio); 
+              } catch(err) { 
+                console.warn('play after download failed', err);
+              }
+            } else {
+              setOverlay(wrap, 'Download failed');
+            }
+          } catch (e) {
+            console.error('error after download', e);
+            setOverlay(wrap, 'Download failed');
+          }
+        };
+
+        const onFailed = (ev) => {
+          if (!ev.detail || !ev.detail.item) return;
+          const it = ev.detail.item;
+          if (it.key !== key && it.src !== item.src) return;
+          cleanup();
+          setOverlay(wrap, 'Download failed: ' + (ev.detail.error?.message || 'Network error'));
+          unmarkQueued(key);
+        };
+
+        const timeoutId = setTimeout(() => {
+          document.removeEventListener('video-downloaded', onDownloaded);
+          document.removeEventListener('video-download-failed', onFailed);
+          setOverlay(wrap, 'Download timeout');
+          unmarkQueued(key);
+        }, 1000 * 60 * 5); // 5 minutes
+
+        function cleanup() {
+          clearTimeout(timeoutId);
+          document.removeEventListener('video-downloaded', onDownloaded);
+          document.removeEventListener('video-download-failed', onFailed);
+          unmarkQueued(key);
+        }
+
+        document.addEventListener('video-downloaded', onDownloaded);
+        document.addEventListener('video-download-failed', onFailed);
+      } catch (e) {
+        console.error('[play handler] error', e);
+        playHandlerInProgress = false;
+      }
+    });
+
+    // wrapper click / keyboard
+    wrap.addEventListener('click', () => {
+      wrap.focus();
+      if (audio.paused) audio.play().catch(()=>{}); else audio.pause();
+    });
+    wrap.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        state.currentIndex = index;
+        updateFocus();
+        // Trigger play through the play handler properly
+        setTimeout(() => {
+          if (audio.paused) audio.play().catch(()=>{}); else audio.pause();
+        }, 0);
+      }
+    });
+
+    audio.addEventListener('playing', () => pauseAllExcept(audio));
+
+    // append
+    frame.appendChild(audio);
+    wrap.appendChild(title);
+    wrap.appendChild(frame);
+    container.appendChild(wrap);
+state.videoElements.push(audio);
+
+// pre-check cache (populate dataset.blobUrl if present and valid)
+(async () => {
+  try {
+    const stored = await idbGet(key);
+    const now = Date.now();
+    let valid = false;
+
+    if (stored && stored.blob) {
+      // invalideer als de bron-URL is veranderd
+      if (stored.src && stored.src !== item.src) {
+        valid = false;
+      }
+      // invalideer als TTL verstreken is
+      else if (stored.savedAt && (now - stored.savedAt) > CACHE_TTL_MS) {
+        valid = false;
+      } else {
+        valid = true;
+      }
+    }
+
+    if (valid) {
+      const url = URL.createObjectURL(stored.blob);
+      audio.dataset.blobUrl = url;
+    } else if (stored && !valid) {
+      // verwijder stale entry zodat worker opnieuw kan downloaden
+      try {
+        await idbDelete(key);
+      } catch (e) {
+        console.warn('Kon stale cache niet verwijderen', e);
+      }
+    }
+      } catch (e) {
+        console.warn('cache check failed', e);
+      }
+    })();
+  });
+
+  updateFocus();
+}
+
+/* ===== content loader ===== */
+async function loadContent() {
+  const container = document.getElementById('video-container');
+  const status = document.getElementById('status-msg');
+  if (status) status.innerText = 'Inhoud laden...';
+
+  try {
+    const resp = await fetch('content.json?v=' + Date.now());
+    if (!resp.ok) throw new Error('Kan content.json niet laden (HTTP ' + resp.status + ')');
+    const data = await resp.json();
+    if (!data || !Array.isArray(data.music)) throw new Error('content.json heeft geen "music" array');
+
+    // Encode video src URLs to handle spaces and special characters
+    data.music.forEach(video => {
+      if (video.src) video.src = encodeURI(video.src);
+    });
+
+    if (data.site && data.site.logo) document.getElementById('site-header').innerHTML = '<img src="' + data.site.logo + '" alt="Logo">';
+    if (data.site && data.site.backgroundImage) document.body.style.backgroundImage = "url('" + data.site.backgroundImage + "')";
+
+    state.videoData = data.music;
+    renderVideosDownloadOnPlay(state.videoData);
+    applySearch();
+
+    if (status) status.style.display = 'none';
+  } catch (err) {
+    console.error('loadContent fout:', err);
+    container.innerHTML = '<div class="error-msg">Oeps! Er ging iets mis bij het laden:<br>' + err.message + '</div>';
+    if (status) status.style.display = 'none';
+  }
+}
+/* ===== zoeken op titel (ook bruikbaar met afstandsbediening / schermtoetsenbord) ===== */
+const searchInput = document.getElementById('search-input');
+const noResults = document.getElementById('no-results');
+
+function applySearch() {
+  const words = searchInput.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  state.visibleIndexes = [];
+
+  state.videoData.forEach((item, index) => {
+    const title = (item.title || '').toLowerCase();
+    const match = words.every(word => title.indexOf(word) !== -1);
+    const wrap = document.getElementById('wrap-' + index);
+    if (wrap) wrap.style.display = match ? '' : 'none';
+    if (match) state.visibleIndexes.push(index);
+  });
+
+  noResults.style.display = (state.visibleIndexes.length || !state.videoData.length) ? 'none' : '';
+  // zorg dat de focus niet op een verborgen video blijft staan
+  if (state.visibleIndexes.length && state.visibleIndexes.indexOf(state.currentIndex) === -1) {
+    state.currentIndex = state.visibleIndexes[0];
+  }
+}
+
+searchInput.addEventListener('input', applySearch);
+// oudere TV-browsers vuren soms geen input-event: keyup als vangnet
+searchInput.addEventListener('keyup', applySearch);
+// pijl omlaag springt van de zoekbalk naar de resultaten
+searchInput.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowDown' && state.visibleIndexes.length) {
+    e.preventDefault();
+    updateFocus();
+  }
+});
+
+/* ===== keyboard navigation (arrows + Enter/Space) ===== */
+document.addEventListener('keydown', (e) => {
+  const visible = state.visibleIndexes;
+  if (!visible.length) return;
+
+  const activeEl = document.activeElement;
+  const isVideoFocused = activeEl && (activeEl.tagName === 'AUDIO' || activeEl.tagName === 'VIDEO');
+  if (isVideoFocused) return; // don't interfere
+  if (activeEl === searchInput) return; // zoekbalk gebruikt eigen toetsen (tekst, spatie)
+
+  // navigeer alleen door de zichtbare (gefilterde) items
+  const total = visible.length;
+  const pos = Math.max(0, visible.indexOf(state.currentIndex));
+
+  if (e.key === 'ArrowRight') { e.preventDefault(); state.currentIndex = visible[(pos + 1) % total]; updateFocus(); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); state.currentIndex = visible[(pos - 1 + total) % total]; updateFocus(); }
+  else if (e.key === 'ArrowDown') { e.preventDefault(); state.currentIndex = visible[Math.min(total - 1, pos + state.columns)]; updateFocus(); }
+  else if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    if (pos < state.columns) searchInput.focus(); // bovenste rij: terug naar de zoekbalk
+    else { state.currentIndex = visible[pos - state.columns]; updateFocus(); }
+  }
+  else if (e.key === 'Enter' || e.key === ' ') {
+    const focused = document.activeElement;
+    if (!focused || !focused.classList || !focused.classList.contains('video-wrapper')) {
+      e.preventDefault();
+      const v = state.videoElements[state.currentIndex];
+      const wrap = document.getElementById('wrap-' + state.currentIndex);
+      if (wrap) wrap.focus();
+      if (v) { if (v.paused) v.play().catch(()=>{}); else v.pause(); }
+    }
+  }
+});
+
+/* ===== revoke object URLs on unload ===== */
+window.addEventListener('beforeunload', () => {
+  document.querySelectorAll('audio').forEach(v => {
+    if (v.dataset && v.dataset.blobUrl) {
+      try { URL.revokeObjectURL(v.dataset.blobUrl); } catch (e) {}
+    }
+  });
+});
+
+/* ===== start ===== */
+window.addEventListener('resize', () => { state.columns = window.innerWidth >= 768 ? 2 : 1; });
+// language: javascript
+window.addEventListener('load', async () => {
+  await loadContent();
+  processQueueLoop();
+});
+  </script>
+
+
+
+  <script>
+    (function () {
+  'use strict';
+
+  const STORAGE_KEY = 'ageGateAccepted_v1';
+  const DENY_REDIRECT = 'https://rodenttubekids.nl';
+
+  const gate = document.getElementById('ag-overlay');
+  const panel = document.getElementById('ag-panel');
+  const acceptBtn = document.getElementById('ag-accept');
+  const denyBtn = document.getElementById('ag-deny');
+  if (!gate || !panel || !acceptBtn || !denyBtn) return;
+
+  const FOCUSABLE_SELECTOR = 'a[href], area[href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), iframe, video, audio, [tabindex]:not([tabindex="-1"])';
+  let focusable = [];
+  let firstFocusable = null;
+  let lastFocusable = null;
+  let lastActive = null;
+
+  // store top-level siblings except the gate
+  const topLevel = Array.from(document.querySelectorAll('body > *')).filter(n => n !== gate);
+
+  // --- Media state handling (so we can restore) ---
+  const mediaState = new WeakMap();
+  const wrapperState = new WeakMap();
+
+  function collectMediaNodes() {
+    return Array.from(document.querySelectorAll('video, audio, iframe'));
+  }
+  function collectWrapperNodes() {
+    return Array.from(document.querySelectorAll('.video-wrapper'));
+  }
+
+  function setMediaInactive() {
+    const nodes = collectMediaNodes();
+    nodes.forEach(node => {
+      const state = {
+        hasTabindex: node.hasAttribute('tabindex'),
+        tabindex: node.getAttribute('tabindex'),
+        hasAriaHidden: node.hasAttribute('aria-hidden'),
+        ariaHidden: node.getAttribute('aria-hidden'),
+        pointerEvents: node.style ? node.style.pointerEvents : null
+    };
+
+      if (node.tagName && (node.tagName.toLowerCase() === 'video' || node.tagName.toLowerCase() === 'audio')) {
+        try {
+          state.paused = node.paused;
+          if (!node.paused) { node.pause(); state.pausedChanged = true; }
+          else state.pausedChanged = false;
+        } catch (e) { state.pausedChanged = false; }
+      }
+
+      if (node.tagName && node.tagName.toLowerCase() === 'iframe') {
+        state.src = node.getAttribute('src');
+        try {
+          const src = (state.src || '').toLowerCase();
+          if (src.includes('youtube.com') || src.includes('youtube-nocookie.com')) {
+            node.contentWindow && node.contentWindow.postMessage('{"event":"command","func":"pauseVideo","args":""}', '*');
+            state.iframePauseAttempted = true;
+          } else state.iframePauseAttempted = false;
+        } catch (e) { state.iframePauseAttempted = false; }
+      }
+
+      // prevent keyboard focusing and hide from AT
+      try { node.setAttribute('tabindex', '-1'); } catch (e) {}
+      try { node.setAttribute('aria-hidden', 'true'); } catch (e) {}
+
+      // also disable pointer events on the element itself (for clicks)
+      try { node.style.pointerEvents = 'none'; } catch (e) {}
+
+      mediaState.set(node, state);
+    });
+
+    // Also make wrapper containers non-focusable (they have tabindex=0 now)
+    const wrappers = collectWrapperNodes();
+    wrappers.forEach(w => {
+      const s = {
+        hadTabindex: w.hasAttribute('tabindex'),
+        tabindex: w.getAttribute('tabindex'),
+        pointerEvents: w.style ? w.style.pointerEvents : null
+      };
+      try { w.setAttribute('tabindex', '-1'); } catch (e) {}
+      try { w.style.pointerEvents = 'none'; } catch (e) {}
+      wrapperState.set(w, s);
+    });
+  }
+
+  function restoreMediaState() {
+    const nodes = collectMediaNodes();
+    nodes.forEach(node => {
+      const state = mediaState.get(node);
+      if (!state) return;
+      try {
+        if (state.hasTabindex) node.setAttribute('tabindex', state.tabindex);
+        else node.removeAttribute('tabindex');
+      } catch (e) {}
+      try {
+        if (state.hasAriaHidden) node.setAttribute('aria-hidden', state.ariaHidden);
+        else node.removeAttribute('aria-hidden');
+      } catch (e) {}
+
+      try {
+        // restore pointerEvents style
+        if (state.pointerEvents !== null) node.style.pointerEvents = state.pointerEvents;
+        else node.style.removeProperty('pointer-events');
+      } catch (e) {}
+
+      try {
+        if (node.tagName && (node.tagName.toLowerCase() === 'video' || node.tagName.toLowerCase() === 'audio')) {
+          if (state.pausedChanged === true && state.paused === false) {
+            node.play().catch(()=>{});
+          }
+        }
+      } catch (e) {}
+
+      mediaState.delete(node);
+    });
+
+    const wrappers = collectWrapperNodes();
+    wrappers.forEach(w => {
+      const s = wrapperState.get(w);
+      if (!s) return;
+      try {
+        if (s.hadTabindex) w.setAttribute('tabindex', s.tabindex);
+        else w.removeAttribute('tabindex');
+      } catch (e) {}
+      try {
+        if (s.pointerEvents !== null) w.style.pointerEvents = s.pointerEvents;
+        else w.style.removeProperty('pointer-events');
+      } catch (e) {}
+      wrapperState.delete(w);
+    });
+  }
+
+  // --- Hide outside content (inert where supported) ---
+  function setOutsideInert(val) {
+    topLevel.forEach(n => {
+      try { if ('inert' in n) n.inert = !!val; } catch (e) {}
+      if (val) n.setAttribute('aria-hidden', 'true');
+      else n.removeAttribute('aria-hidden');
+    });
+  }
+
+  function buildFocusableList() {
+    focusable = Array.from(gate.querySelectorAll(FOCUSABLE_SELECTOR))
+      .filter(el => { try { return el.offsetParent !== null; } catch (e) { return true; } });
+    firstFocusable = focusable[0] || panel;
+    lastFocusable = focusable[focusable.length - 1] || panel;
+  }
+
+  // focus capture handler (redirect any focus outside the gate back into the gate)
+  function onExternalFocusCapture(e) {
+    if (!gate || gate.hasAttribute('hidden')) return;
+    if (gate.contains(e.target)) return;
+
+    // DEBUG: log which element attempted to gain focus
+    console.debug('[ag] external focus attempt on:', e.target);
+
+    try { e.preventDefault && e.preventDefault(); e.stopPropagation && e.stopPropagation(); } catch (err) {}
+    const fallback = (acceptBtn && acceptBtn.offsetParent !== null) ? acceptBtn : (firstFocusable || panel);
+    try { fallback.focus(); } catch (err) {}
+  }
+
+function handleArrowNavigation(e) {
+  if (!gate || gate.hasAttribute('hidden')) return;
+  const arrowKeys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
+  if (!arrowKeys.includes(e.key)) return;
+
+  if (focusable.length === 0) buildFocusableList();
+  if (focusable.length === 0) return;
+
+  let idx = focusable.indexOf(document.activeElement);
+  if (idx === -1) {
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+      idx = focusable.length - 1;
+    } else {
+      idx = 0;
+    }
+    e.preventDefault();
+    focusable[idx].focus();
+    return;
+  }
+
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+    idx = (idx - 1 + focusable.length) % focusable.length;
+  } else {
+    idx = (idx + 1) % focusable.length;
+  }
+  e.preventDefault();
+  focusable[idx].focus();
+}
+
+function trapFocus(e) {
+  if (e.key === 'Tab') {
+    if (focusable.length === 0) {
+      e.preventDefault();
+      panel.focus();
+      return;
+    }
+    if (e.shiftKey && document.activeElement === firstFocusable) {
+      e.preventDefault();
+      lastFocusable.focus();
+      return;
+    }
+    if (!e.shiftKey && document.activeElement === lastFocusable) {
+      e.preventDefault();
+      firstFocusable.focus();
+      return;
+    }
+    return;
+  }
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    closeGate();
+    return;
+  }
+  if ((e.key === 'Enter' || e.key === ' ') && gate.contains(document.activeElement)) {
+    if (document.activeElement === acceptBtn || document.activeElement === denyBtn) {
+      if (e.key === ' ') e.preventDefault();
+      return;
+    }
+    e.preventDefault();
+    acceptAction();
+  }
+}
+
+  function onWindowFocus(e) {
+    if (!gate.contains(e.target)) {
+      try { e.preventDefault(); e.stopPropagation(); } catch (err) {}
+      (firstFocusable || panel).focus();
+    }
+  }
+
+  function openGate() {
+    lastActive = document.activeElement;
+
+    // mark modal open for CSS
+    document.body.classList.add('ag-open');
+
+    setOutsideInert(true);
+    setMediaInactive();
+
+    gate.style.display = 'flex';
+    gate.removeAttribute('hidden');
+    gate.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+
+    buildFocusableList();
+
+    panel.setAttribute('tabindex', '-1');
+    panel.focus();
+
+    if (acceptBtn && acceptBtn.offsetParent !== null) acceptBtn.focus();
+    else if (firstFocusable && firstFocusable !== panel) firstFocusable.focus();
+
+    // traps: keyboard + focus capture (capture=true)
+    document.addEventListener('keydown', trapFocus, true);
+    document.addEventListener('keydown', handleArrowNavigation, true);
+    document.addEventListener('focusin', onExternalFocusCapture, true);
+    window.addEventListener('focus', onWindowFocus, true);
+  }
+
+  function closeGate() {
+    gate.style.display = 'none';
+    gate.setAttribute('hidden', '');
+    gate.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+
+    document.removeEventListener('keydown', trapFocus, true);
+    document.removeEventListener('keydown', handleArrowNavigation, true);
+    document.removeEventListener('focusin', onExternalFocusCapture, true);
+    window.removeEventListener('focus', onWindowFocus, true);
+
+    setOutsideInert(false);
+    restoreMediaState();
+
+    document.body.classList.remove('ag-open');
+
+    try {
+      const firstVideo = document.querySelector('audio, video, iframe');
+      if (firstVideo) {
+        try { firstVideo.setAttribute('tabindex', '0'); } catch (e) {}
+        try { firstVideo.focus(); } catch (e) {}
+      } else if (lastActive && typeof lastActive.focus === 'function') {
+        lastActive.focus();
+      }
+    } catch (e) {}
+
+    panel.removeAttribute('tabindex');
+  }
+
+  function acceptAction() {
+    try { localStorage.setItem(STORAGE_KEY, 'true'); } catch (err) {}
+    closeGate();
+  }
+
+  function denyAction() {
+    try { window.location.href = DENY_REDIRECT; } catch (e) { window.open(DENY_REDIRECT, '_blank'); }
+  }
+
+  acceptBtn.addEventListener('click', acceptAction, { passive: true });
+  acceptBtn.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); acceptAction(); } });
+
+  denyBtn.addEventListener('click', denyAction, { passive: true });
+  denyBtn.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); denyAction(); } });
+
+  // show gate on DOMContentLoaded if not accepted
+  document.addEventListener('DOMContentLoaded', function () {
+    try {
+      const accepted = localStorage.getItem(STORAGE_KEY);
+      if (accepted !== 'true') openGate();
+      else {
+        gate.style.display = 'none';
+        gate.setAttribute('hidden', '');
+        gate.setAttribute('aria-hidden', 'true');
+      }
+    } catch (err) {
+      openGate();
+    }
+  });
+
+})();
+  </script>
+
+</body>
+
+</html>

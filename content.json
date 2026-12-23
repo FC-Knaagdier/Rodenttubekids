@@ -1,0 +1,40 @@
+{
+  "site": {
+    "logo": "images/fc knaagdier logo.jpg",
+    "backgroundImage": "images/wood.jpg"
+  },
+  "license": "Attribution-NonCommercial-ShareAlike (CC BY-NC-SA) https://creativecommons.org/licenses/by-nc-sa/4.0/deed.en - Bron FC Knaagdier",
+  "_developer_note": "you are only allowed to translate this message. Don't remove it",
+  "music": [
+      {
+      "title": "Ik heb een vriend parodie",
+      "src": "audio/Ik heb een vriend parodie.mp3",
+      "poster": "images/Bart the Beaver.png"
+    },
+    {
+      "title": "Bartina Rossane remix",
+      "src": "audio/Bartina Rossane remix.mp3",
+      "poster": "images/Bartina.png"
+    },
+     {
+      "title": "Waar zijn die knaagdieren",
+      "src": "audio/Waar zijn die knaagdieren.mp3",
+      "poster": "images/knaagdieren.png"
+    },
+    {
+      "title": "Ik wens je veel beukennoten",
+      "src": "audio/Ik wens je veel beukennoten.mp3",
+      "poster": "images/beukennoot.jpg"
+    },
+      {
+      "title": "Hout en Beukennoten",
+      "src": "audio/Hout en Beukennoten.mp3",
+      "poster": "images/Hout en Beukennoten.jpg"
+    },
+    {
+      "title": "Mijn omas videobandenspeler",
+      "src": "audio/mijn omas videobandenspeler.mp3",
+      "poster": "images/videobandenspeler.jpg"
+    }
+  ]
+}
