@@ -33,7 +33,14 @@
       font-size: 20px;
       font-weight: bold;
       color: greenyellow;
-      margin: 0 20px 20px;
+      background: rgba(0, 0, 0, 0.75);
+      border-radius: 12px;
+      box-sizing: border-box;
+      width: calc(100% - 40px);
+      max-width: 1000px;
+      margin: 0 auto 20px;
+      padding: 12px;
+      word-break: break-word;
     }
 
     .license a {
@@ -755,6 +762,21 @@ state.videoElements.push(audio);
   updateFocus();
 }
 
+/* ===== license-tekst uit content.json, met klikbare links ===== */
+function renderLicense(text) {
+  const el = document.querySelector('.license');
+  el.textContent = '';
+  text.split(/(https?:\/\/\S+)/).forEach((part, i) => {
+    if (i % 2 === 0) { el.append(part); return; }
+    const a = document.createElement('a');
+    a.href = part;
+    a.textContent = part;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    el.append(a);
+  });
+}
+
 /* ===== content loader ===== */
 async function loadContent() {
   const container = document.getElementById('video-container');
@@ -774,6 +796,7 @@ async function loadContent() {
 
     if (data.site && data.site.logo) document.getElementById('site-header').innerHTML = '<img src="' + data.site.logo + '" alt="Logo">';
     if (data.site && data.site.backgroundImage) document.body.style.backgroundImage = "url('" + data.site.backgroundImage + "')";
+    if (data.license) renderLicense(data.license);
 
     state.videoData = data.music;
     renderVideosDownloadOnPlay(state.videoData);
