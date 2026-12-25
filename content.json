@@ -4,11 +4,18 @@
     "backgroundImage": "images/wood.jpg"
   },
   "license": "Deze website bevat alleen sprookjes. Niks is echt. - Attribution-NonCommercial-ShareAlike (CC BY-NC-SA) https://creativecommons.org/licenses/by-nc-sa/4.0/deed.en - Bron FC Knaagdier ",
-  "_developer_note": "you are only allowed to translate this message. Don't remove it",
+  "notice": {
+    "title": "Het zijn maar sprookjes!",
+    "text": "Op deze website staan alleen sprookjes.",
+    "highlight": "Niks is echt.",
+    "extra": "Alles is verzonnen.",
+    "button": "Ik snap het!"
+  },
+  "_developer_note": "you are only allowed to translate the license and notice messages. Don't remove them",
   "music": [
      {
-      "title": "99 beukennoten",
-      "src": "audio/99 beukennoten.mp3",
+      "title": "99 Beukennoten",
+      "src": "audio/99 Beukennoten.mp3",
       "poster": "images/beukennoot.jpg"
     },
       {

@@ -194,48 +194,63 @@
     }
 
     .ag-panel {
-      background: #fff;
-      color: #111;
-      padding: 1.25rem;
+      box-sizing: border-box;
+      background: linear-gradient(160deg, #1f2a12, #0d0f0a);
+      color: #f4ffe0;
+      text-align: center;
+      padding: 2rem 1.5rem;
       max-width: 520px;
       width: calc(100% - 2rem);
-      margin: 0 1rem;
-      border-radius: 10px;
-      box-shadow: 0 14px 40px rgba(2, 6, 23, 0.35);
+      max-height: calc(100vh - 2rem);
+      overflow: auto;
+      border: 3px solid #adff2f;
+      border-radius: 24px;
+      box-shadow: 0 0 40px rgba(173, 255, 47, 0.35), 0 14px 40px rgba(0, 0, 0, 0.6);
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      animation: ag-pop 0.35s ease-out;
+    }
+
+    @keyframes ag-pop {
+      from { opacity: 0; transform: scale(0.85); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .ag-panel img {
+      width: 120px;
+      height: 120px;
+    }
+
+    .ag-panel h2 {
+      margin: 0.75rem 0;
+      font-size: 1.9rem;
+      color: #adff2f;
+    }
+
+    .ag-panel p {
+      margin: 0;
+      font-size: 1.25rem;
+      line-height: 1.5;
     }
 
     .ag-actions {
-      display: flex;
-      gap: 0.5rem;
-      justify-content: flex-end;
-      margin-top: 1rem;
+      margin-top: 1.5rem;
     }
 
     .ag-actions button {
-      padding: 0.5rem 0.75rem;
-      border-radius: 6px;
-      border: 1px solid #ddd;
-      background: #f5f5f5;
+      padding: 0.8rem 2.5rem;
+      font-size: 1.3rem;
+      font-weight: bold;
+      border: 0;
+      border-radius: 999px;
+      background: #adff2f;
+      color: #111;
       cursor: pointer;
     }
 
-    .ag-actions button.ag-accept {
-      background: #f5f5f5;
-      color: rgba(0, 0, 0, 1);
-      border-color: #0056d6;
-    }
-
-    /* Zorg dat knoppen een duidelijke focusring krijgen */
-    .ag-actions button:focus,
-    .ag-actions button:focus-visible {
-      outline: none;
-      box-shadow: 0 0 0 4px rgba(0, 105, 255, 0.18), 0 0 0 1px rgba(0, 105, 255, 0.6);
-      border-color: #004fc2;
-    }
-
+    /* Zorg dat de knop een duidelijke focusring krijgt */
     .ag-actions button:focus {
-      box-shadow: 0 0 0 4px rgba(0, 105, 255, 0.18), 0 0 0 1px rgba(0, 105, 255, 0.6);
+      outline: none;
+      box-shadow: 0 0 0 4px #111, 0 0 0 8px #fff;
     }
 
     .ag-panel:focus {
@@ -273,6 +288,18 @@
       <p id="status-msg">Inhoud laden...</p>
     </div>
   </main>
+
+  <div id="ag-overlay" class="ag-overlay" hidden>
+    <div id="ag-panel" class="ag-panel" role="alertdialog" aria-modal="true" aria-labelledby="ag-title" aria-describedby="ag-text">
+      <img src="images/fc knaagdier logo.jpg" alt="">
+      <h2 id="ag-title" data-notice="title">Het zijn maar sprookjes!</h2>
+      <p id="ag-text"><span data-notice="text">Op deze website staan alleen sprookjes.</span><br><strong data-notice="highlight">Niks is echt.</strong> <span data-notice="extra">Alles is verzonnen.</span></p>
+      <div class="ag-actions">
+        <button type="button" id="ag-accept" data-notice="button">Ik snap het!</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     /* ===== IndexedDB helpers & DB with queue-store ===== */
 const DB_NAME = 'rodenttube-db';
@@ -797,6 +824,10 @@ async function loadContent() {
     if (data.site && data.site.logo) document.getElementById('site-header').innerHTML = '<img src="' + data.site.logo + '" alt="Logo">';
     if (data.site && data.site.backgroundImage) document.body.style.backgroundImage = "url('" + data.site.backgroundImage + "')";
     if (data.license) renderLicense(data.license);
+    document.querySelectorAll('[data-notice]').forEach(el => {
+      const text = data.notice && data.notice[el.dataset.notice];
+      if (text) el.textContent = text;
+    });
 
     state.videoData = data.music;
     renderVideosDownloadOnPlay(state.videoData);
@@ -901,20 +932,17 @@ window.addEventListener('load', async () => {
     (function () {
   'use strict';
 
-  const STORAGE_KEY = 'ageGateAccepted_v1';
-  const DENY_REDIRECT = 'https://rodenttubekids.nl';
+  const STORAGE_KEY = 'fairytaleNoticeSeen';
 
   const gate = document.getElementById('ag-overlay');
   const panel = document.getElementById('ag-panel');
   const acceptBtn = document.getElementById('ag-accept');
-  const denyBtn = document.getElementById('ag-deny');
-  if (!gate || !panel || !acceptBtn || !denyBtn) return;
+  if (!gate || !panel || !acceptBtn) return;
 
   const FOCUSABLE_SELECTOR = 'a[href], area[href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), iframe, video, audio, [tabindex]:not([tabindex="-1"])';
   let focusable = [];
   let firstFocusable = null;
   let lastFocusable = null;
-  let lastActive = null;
 
   // store top-level siblings except the gate
   const topLevel = Array.from(document.querySelectorAll('body > *')).filter(n => n !== gate);
@@ -1114,7 +1142,7 @@ function trapFocus(e) {
     return;
   }
   if ((e.key === 'Enter' || e.key === ' ') && gate.contains(document.activeElement)) {
-    if (document.activeElement === acceptBtn || document.activeElement === denyBtn) {
+    if (document.activeElement === acceptBtn) {
       if (e.key === ' ') e.preventDefault();
       return;
     }
@@ -1124,15 +1152,13 @@ function trapFocus(e) {
 }
 
   function onWindowFocus(e) {
-    if (!gate.contains(e.target)) {
+    if (e.target instanceof Node && !gate.contains(e.target)) {
       try { e.preventDefault(); e.stopPropagation(); } catch (err) {}
       (firstFocusable || panel).focus();
     }
   }
 
   function openGate() {
-    lastActive = document.activeElement;
-
     // mark modal open for CSS
     document.body.classList.add('ag-open');
 
@@ -1175,38 +1201,24 @@ function trapFocus(e) {
 
     document.body.classList.remove('ag-open');
 
-    try {
-      const firstVideo = document.querySelector('audio, video, iframe');
-      if (firstVideo) {
-        try { firstVideo.setAttribute('tabindex', '0'); } catch (e) {}
-        try { firstVideo.focus(); } catch (e) {}
-      } else if (lastActive && typeof lastActive.focus === 'function') {
-        lastActive.focus();
-      }
-    } catch (e) {}
+    // focus op de kaart, niet op de audiospeler: anders werken de pijltjes van de afstandsbediening niet
+    updateFocus();
 
     panel.removeAttribute('tabindex');
   }
 
   function acceptAction() {
-    try { localStorage.setItem(STORAGE_KEY, 'true'); } catch (err) {}
+    try { sessionStorage.setItem(STORAGE_KEY, 'true'); } catch (err) {}
     closeGate();
-  }
-
-  function denyAction() {
-    try { window.location.href = DENY_REDIRECT; } catch (e) { window.open(DENY_REDIRECT, '_blank'); }
   }
 
   acceptBtn.addEventListener('click', acceptAction, { passive: true });
   acceptBtn.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); acceptAction(); } });
 
-  denyBtn.addEventListener('click', denyAction, { passive: true });
-  denyBtn.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); denyAction(); } });
-
   // show gate on DOMContentLoaded if not accepted
   document.addEventListener('DOMContentLoaded', function () {
     try {
-      const accepted = localStorage.getItem(STORAGE_KEY);
+      const accepted = sessionStorage.getItem(STORAGE_KEY);
       if (accepted !== 'true') openGate();
       else {
         gate.style.display = 'none';
