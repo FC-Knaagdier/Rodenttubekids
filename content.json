@@ -13,6 +13,11 @@
   },
   "_developer_note": "you are only allowed to translate the license and notice messages. Don't remove them",
   "music": [
+      {
+      "title": "We bouwen kastelen op het strand",
+      "src": "audio/We bouwen kastelen op het strand.mp3",
+      "poster": "images/zandkasteel.png"
+    },
      {
       "title": "99 beukennoten",
       "src": "audio/99 beukennoten.mp3",
