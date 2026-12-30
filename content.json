@@ -13,6 +13,11 @@
   },
   "_developer_note": "you are only allowed to translate the license and notice messages. Don't remove them",
   "music": [
+    {
+      "title": "Like a Beaver",
+      "src": "audio/Like a beaver.mp3",
+      "poster": "images/wood.jpg"
+    },
       {
       "title": "We bouwen kastelen op het strand",
       "src": "audio/We bouwen kastelen op het strand.mp3",
