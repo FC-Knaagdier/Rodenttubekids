@@ -1,1273 +1,942 @@
 <!DOCTYPE html>
 <html lang="nl">
-
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>RodentTube</title>
-  <link rel="icon" type="image/png" sizes="32x32" href="images/icon-32.png" />
-  <link rel="icon" type="image/png" sizes="192x192" href="images/icon-192.png" />
-  <link rel="apple-touch-icon" href="images/icon-180.png" />
-  <link rel="manifest" href="manifest.webmanifest" />
-  <meta name="theme-color" content="#111111" />
-  <style>
-    /* --- pagina styles --- */
-    body {
-      margin: 0;
-      padding: 0;
-      background: #111;
-      color: #adff2f;
-      font-family: sans-serif;
-      min-height: 100vh;
-    }
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Rodenttube Kids</title>
+<meta name="description" content="Rodenttube Kids: stream de muziek van FC Knaagdier op telefoon, computer en Smart TV." />
+<meta name="theme-color" content="#3a2410" />
+<link rel="icon" href="favicon.ico" sizes="any" />
+<link rel="icon" type="image/png" href="images/icon.png" />
+<link rel="apple-touch-icon" href="images/icon-192.png" />
+<link rel="manifest" href="manifest.json" />
+<style>
+  :root{
+    --bg:#3a2410; --panel:rgba(62,38,18,.88); --panel2:rgba(92,58,28,.94);
+    --accent:#adff2f; --accent-dim:#7fbf1f; --red:#ff4040; --text:#f2f7e4;
+    --muted:#e8cf9f; --border:#8a5a2b; --radius:16px;
+    --shadow:0 10px 30px rgba(0,0,0,.45);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; min-height:100vh; color:var(--text);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    background:var(--bg) center/cover fixed no-repeat;
+  }
+  body::before{content:""; position:fixed; inset:0; z-index:-1;
+    background:linear-gradient(180deg,rgba(43,24,8,.28),rgba(43,24,8,.48) 55%,rgba(35,19,6,.66));}
+  button{font:inherit; cursor:pointer}
+  a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focus-visible{
+    outline:3px solid var(--accent); outline-offset:2px;}
+  header,.stat,.license,.card,#player{box-shadow:var(--shadow), inset 0 1px 0 rgba(255,220,160,.18)}
+  .card,.stat{border-color:#9a6530}
+  header img.logo{border:3px solid #8a5a2b}
+  .wrap{max-width:1180px; margin:0 auto; padding:0 16px 170px}
 
-    header {
-      text-align: center;
-      padding: 20px;
-    }
+  header{display:flex; align-items:center; gap:18px; padding:22px 0 6px; flex-wrap:wrap}
+  header img.logo{width:150px; max-width:42vw; height:auto; border-radius:14px; box-shadow:var(--shadow)}
+  header .titles h1{margin:0; font-size:clamp(1.9rem,5vw,3rem); letter-spacing:.5px}
+  header .titles h1 .tube{color:var(--accent)}
+  header .titles p{margin:4px 0 0; color:var(--muted); font-size:1.05rem}
+  .stats{margin-left:auto; display:flex; gap:10px; flex-wrap:wrap}
+  .stat{background:var(--panel); border:1px solid var(--border); border-radius:12px;
+    padding:8px 14px; text-align:center; min-width:86px}
+  .stat b{display:block; font-size:1.3rem; color:var(--accent)}
+  .stat span{font-size:.8rem; color:var(--muted)}
 
-    header#site-header img {
-      width: 250px;
-      height: 250px;
-      display: block;
-      margin: 0 auto;
-    }
+  .license{margin:14px 0 0; padding:10px 14px; border-radius:12px; text-align:center;
+    background:rgba(52,30,12,.78); border:1px solid var(--border); color:var(--accent); font-weight:600}
+  .license a{color:inherit}
 
-    .license {
-      text-align: center;
-      font-size: 20px;
-      font-weight: bold;
-      color: greenyellow;
-      background: rgba(0, 0, 0, 0.75);
-      border-radius: 12px;
-      box-sizing: border-box;
-      width: calc(100% - 40px);
-      max-width: 1000px;
-      margin: 0 auto 20px;
-      padding: 12px;
-      word-break: break-word;
-    }
+  .toolbar{position:sticky; top:0; z-index:20; margin:18px -16px 0; padding:12px 16px;
+    background:rgba(58,35,15,.88); backdrop-filter:blur(8px); border-bottom:1px solid var(--border)}
+  .toolbar-row{display:flex; gap:10px; flex-wrap:wrap; align-items:center}
+  .search{flex:1 1 240px; position:relative}
+  .search input{width:100%; padding:13px 16px 13px 44px; font-size:1.15rem; border-radius:12px;
+    border:2px solid var(--border); background:rgba(35,20,8,.92); color:var(--text)}
+  .search input::placeholder{color:#c9a86a}
+  .search svg{position:absolute; left:13px; top:50%; transform:translateY(-50%); width:20px; height:20px; color:var(--muted)}
+  select{padding:12px; border-radius:12px; border:2px solid var(--border);
+    background:rgba(35,20,8,.92); color:var(--text); font-size:1rem}
+  .btn{display:inline-flex; align-items:center; gap:8px; padding:12px 18px; border-radius:12px;
+    border:2px solid var(--border); background:var(--panel2); color:var(--text); font-weight:700}
+  .btn:hover{border-color:var(--accent-dim)}
+  .btn.primary{background:var(--accent); color:#14200a; border-color:var(--accent)}
+  .btn svg{width:18px; height:18px}
+  .chips{display:flex; gap:8px; margin-top:10px; flex-wrap:wrap}
+  .chip{padding:8px 16px; border-radius:999px; border:2px solid var(--border);
+    background:transparent; color:var(--muted); font-weight:700}
+  .chip[aria-pressed="true"]{background:var(--accent); color:#14200a; border-color:var(--accent)}
 
-    .license a {
-      color: inherit;
-      text-decoration: underline;
-    }
+  .hint{color:var(--muted); text-align:center; margin:26px 0; font-size:1.1rem}
+  .error{color:#ff8a8a; text-align:center; font-weight:700; margin:26px 0}
 
-    main {
-      padding: 20px;
-      max-width: 1000px;
-      margin: 0 auto;
-    }
+  #grid{display:grid; gap:18px; margin-top:20px; grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+  .card{background:var(--panel); border:2px solid var(--border); border-radius:var(--radius);
+    overflow:hidden; box-shadow:var(--shadow); transition:transform .15s,border-color .15s; position:relative}
+  .card:hover{transform:translateY(-3px); border-color:var(--accent-dim)}
+  .card.active{border-color:var(--accent)}
+  .card .poster{position:relative; aspect-ratio:16/10; background:#5a3a1c}
+  .card .poster img{width:100%; height:100%; object-fit:cover; display:block}
+  .card .playbtn{position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    background:rgba(0,0,0,.25); border:0; opacity:0; transition:opacity .15s; width:100%}
+  .card:hover .playbtn, .card:focus-within .playbtn, .card.active .playbtn{opacity:1}
+  .card .playbtn .disc{width:64px; height:64px; border-radius:50%; background:var(--accent);
+    display:flex; align-items:center; justify-content:center; color:#14200a; box-shadow:var(--shadow)}
+  .card .playbtn svg{width:30px; height:30px}
+  .card .meta{padding:12px 14px 14px}
+  .card h2{margin:0 34px 2px 0; font-size:1.05rem; line-height:1.3}
+  .card .artist{color:var(--muted); font-size:.92rem}
+  .card .fav{position:absolute; top:10px; right:10px; width:40px; height:40px; border-radius:50%;
+    border:0; background:rgba(0,0,0,.55); color:#fff; display:flex; align-items:center; justify-content:center}
+  .card .fav svg{width:20px; height:20px}
+  .card .fav[aria-pressed="true"]{color:var(--red)}
+  .card .fav[aria-pressed="true"] svg path{fill:currentColor}
+  .card .progress{position:absolute; left:0; bottom:0; height:4px; background:var(--accent); width:0%}
+  .eq{position:absolute; left:12px; bottom:12px; display:none; gap:3px; align-items:flex-end; height:22px;
+    background:rgba(0,0,0,.55); padding:5px 7px; border-radius:8px}
+  .card.playing .eq{display:flex}
+  .eq i{width:4px; background:var(--accent); border-radius:2px; animation:eq 0.9s ease-in-out infinite}
+  .eq i:nth-child(2){animation-delay:.25s}.eq i:nth-child(3){animation-delay:.5s}.eq i:nth-child(4){animation-delay:.12s}
+  @keyframes eq{0%,100%{height:6px}50%{height:18px}}
 
-    #video-container {
-      display: grid;
-      gap: 20px;
-      grid-template-columns: 1fr;
-    }
+/* ---- sticky player ---- */
+  #player{position:fixed; left:0; right:0; bottom:0; z-index:30;
+    background:rgba(58,35,15,.94); backdrop-filter:blur(10px);
+    border-top:2px solid var(--border); box-shadow:0 -8px 30px rgba(0,0,0,.5); cursor:pointer}
+  #player:hover{border-color:var(--accent-dim)}
+  #player .inner{max-width:1180px; margin:0 auto; padding:10px 16px 12px;
+    display:flex; gap:16px; align-items:center; flex-wrap:wrap}
+  #player img.thumb{width:62px; height:62px; object-fit:cover; border-radius:10px; background:#5a3a1c}
+  #player .now{min-width:150px; flex:1 1 180px}
+  #player .now b{display:block; font-size:1.05rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  #player .now span{color:var(--muted); font-size:.9rem}
+  .controls{display:flex; align-items:center; gap:8px}
+  .cbtn{width:46px; height:46px; border-radius:50%; border:2px solid var(--border);
+    background:var(--panel2); color:var(--text); display:flex; align-items:center; justify-content:center; position:relative}
+  .cbtn svg{width:21px; height:21px}
+  .cbtn:hover{border-color:var(--accent-dim)}
+  .cbtn[aria-pressed="true"]{color:var(--accent); border-color:var(--accent)}
+  .cbtn .badge{position:absolute; top:-4px; right:-4px; background:var(--accent); color:#14200a;
+    font-size:.62rem; font-weight:800; border-radius:999px; padding:1px 5px}
+  #btn-play{width:58px; height:58px; background:var(--accent); color:#14200a; border-color:var(--accent)}
+  #btn-play svg{width:27px; height:27px}
+  .seekrow{flex:1 0 100%; display:flex; align-items:center; gap:10px; font-variant-numeric:tabular-nums; color:var(--muted)}
+  input[type=range]{-webkit-appearance:none; appearance:none; height:8px; border-radius:99px;
+    background:linear-gradient(90deg,var(--accent) var(--fill,0%),#6b4420 var(--fill,0%)); cursor:pointer}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none; width:20px; height:20px; border-radius:50%;
+    background:#fff; border:3px solid var(--accent-dim)}
+  input[type=range]::-moz-range-thumb{width:16px; height:16px; border-radius:50%; background:#fff; border:3px solid var(--accent-dim)}
+  #seek{flex:1}
+  .extras{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+  .extras select{padding:8px; font-size:.9rem}
+  #sleep-label{color:var(--accent); font-size:.85rem; font-weight:700}
 
-    @media(min-width:768px) {
-      #video-container {
-        grid-template-columns: 1fr 1fr;
-      }
-    }
+  #toast{position:fixed; left:50%; bottom:150px; transform:translateX(-50%) translateY(20px); z-index:40;
+    background:#000; color:var(--accent); border:1px solid var(--accent-dim); border-radius:12px;
+    padding:10px 18px; font-weight:700; opacity:0; pointer-events:none; transition:.25s; max-width:92vw; text-align:center}
+  #toast.show{opacity:1; transform:translateX(-50%)}
 
-    .video-wrapper {
-      background: rgba(0, 0, 0, 0.75);
-      padding: 12px;
-      border-radius: 12px;
-      border: 2px solid #222;
-      outline: none;
-    }
+  /* ---- age gate ---- */
+  .ag-overlay{display:none; position:fixed; inset:0; z-index:100; align-items:center; justify-content:center;
+    background:rgba(0,0,0,.72); padding:16px}
+  .ag-panel{background:#fff; color:#111; max-width:520px; width:100%; border-radius:16px;
+    padding:26px; box-shadow:var(--shadow)}
+  .ag-panel h1{margin:0 0 10px}
+  .ag-panel p{font-size:1.2rem; margin:8px 0}
+  .ag-panel .highlight{font-size:1.5rem; font-weight:700}
+  .ag-actions{display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap}
+  .ag-actions button{padding:12px 18px; border-radius:10px; border:2px solid #ccc; background:#f5f5f5; font-weight:700}
+  .ag-actions button:focus{outline:4px solid #2e7d00; outline-offset:2px}
 
-    .video-wrapper.active {
-      border-color: #adff2f;
-      box-shadow: 0 6px 20px rgba(173, 255, 47, 0.12);
-      transform: scale(1.01);
-    }
 
-    .video-wrapper:focus {
-      box-shadow: 0 6px 20px rgba(173, 255, 47, 0.10);
-    }
+  /* ---- polished wooden theme ---- */
+  body{background-color:#3a2410}
+  header .titles h1{text-shadow:0 2px 0 #2a1808,0 4px 14px rgba(0,0,0,.55)}
+  header .titles p{color:#f3ddae;text-shadow:0 1px 6px rgba(0,0,0,.7)}
+  .stat,.license,.card,.toolbar,#player{
+    background-image:linear-gradient(180deg,rgba(92,58,28,.90),rgba(52,30,12,.94)),url('images/wood.jpg');
+    background-size:auto,520px auto; background-blend-mode:normal,overlay}
+  .card{border-width:3px; border-radius:18px}
+  .card .meta{background:linear-gradient(180deg,rgba(62,38,18,.35),rgba(35,20,8,.55))}
+  .card h2{text-shadow:0 1px 4px rgba(0,0,0,.6)}
+  .btn,.chip,.cbtn{box-shadow:inset 0 1px 0 rgba(255,220,160,.22),0 3px 10px rgba(0,0,0,.28)}
+  .chip{background:rgba(52,30,12,.72); color:#f3ddae}
+  .btn.primary,.chip[aria-pressed="true"],#btn-play{background:linear-gradient(180deg,#c6ff5e,#8fe31f); color:#2a1808}
+  .search input,select{box-shadow:inset 0 2px 8px rgba(0,0,0,.45)}
+  #player{border-top:3px solid #9a6530}
+  .toolbar{border-bottom:3px solid #9a6530}
+  .license{color:#d9ff8a}
+  @media (max-width:599px){
+    .wrap{padding-bottom:170px}
+    .toolbar{margin-top:8px; padding-top:6px; padding-bottom:6px}
+    .toolbar-row{gap:6px}
+    .search input{padding:6px 10px 6px 38px; font-size:1rem}
+    .toolbar select{padding:5px 8px; font-size:.9rem}
+    .toolbar .btn{padding:5px 12px; font-size:.9rem}
+    .chips{flex-wrap:nowrap; overflow-x:auto; gap:5px; margin-top:6px; padding:2px}
+    .chip{padding:3px 9px; font-size:.78rem; white-space:nowrap}
+    #player .inner{gap:3px 10px; padding:4px 10px calc(4px + env(safe-area-inset-bottom))}
+    #player img.thumb{width:30px;height:30px}
+    #player .now{line-height:1.2}
+    #player .now b{font-size:.9rem}
+    #player .now span{font-size:.75rem}
+    #player .controls, #player .extras{width:100%; justify-content:center; gap:6px}
+    #player .cbtn{width:32px; height:32px}
+    #player .cbtn svg{width:16px; height:16px}
+    #player #btn-play{width:38px; height:38px}
+    #player #btn-play svg{width:20px; height:20px}
+    #player .extras select{padding:3px}
+    #player .seekrow{font-size:.8rem}
+    #toast{bottom:175px}
+    header img.logo{width:110px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none !important; transition:none !important}
+    html{scroll-behavior:auto}
+  }
 
-    .video-wrapper h2 {
-      margin: 0 0 8px 0;
-      font-size: 1.05rem;
-      text-align: center;
-      color: #adff2f;
-    }
+  /* ---- fullscreen player ---- */
+  #fullscreen-player{position:fixed; inset:0; z-index:50; background:#1a0f06; display:flex !important; flex-direction:column; align-items:center; justify-content:center; gap:20px; padding:20px}
+  #fullscreen-player[hidden]{display:none !important}
+  #fs-close{position:absolute; top:16px; right:16px; width:50px; height:50px; border-radius:50%; border:none; background:rgba(0,0,0,.6); color:#adff2f; font-size:28px; cursor:pointer; z-index:51}
+  #fs-close:hover{background:rgba(0,0,0,.8)}
+  #fs-container{display:flex; flex-direction:column; align-items:center; gap:20px; max-width:90vw}
+  #fs-poster{max-width:min(400px,80vw); max-height:40vh; border-radius:16px; box-shadow:0 20px 60px rgba(0,0,0,.7)}
+  #fs-info{text-align:center}
+  #fs-info h2{margin:0; font-size:1.8rem; color:#adff2f}
+  #fs-info p{margin:8px 0 0; color:#e8cf9f; font-size:1.1rem}
+  #fs-seek{width:300px; max-width:80vw}
+  #fs-controls{display:flex; gap:12px; justify-content:center; flex-wrap:wrap}
+  #fs-controls button{width:50px; height:50px; border-radius:50%; border:2px solid #8a5a2b; background:rgba(92,58,28,.88);
+    color:#adff2f; cursor:pointer; font-weight:700; display:flex; align-items:center; justify-content:center}
+  #fs-controls button:hover{border-color:#adff2f; background:rgba(92,58,28,.95)}
+  #fs-hint{color:#8a5a2b; font-size:.85rem; text-align:center}
 
-    .video-frame {
-      position: relative;
-    }
+  body.pad :focus{outline:4px solid #fff; outline-offset:3px}
 
-    .player {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 12px;
-      font-size: 1.2rem;
-      font-variant-numeric: tabular-nums;
-      color: #fff;
-    }
+  #btn-play svg[hidden]{display:none}
 
-    .speaker {
-      width: 36px;
-      height: 36px;
-      fill: currentColor;
-      color: #ff3b30;
-    }
-
-    .player.playing .speaker {
-      color: #fff;
-    }
-
-    .video-frame img {
-      width: 100%;
-      height: 250px;
-      border-radius: 8px;
-      margin-bottom: 8px;
-    }
-
-    .overlay {
-      position: absolute;
-      left: 8px;
-      right: 8px;
-      top: 8px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: rgba(0, 0, 0, 0.6);
-      color: #fff;
-      font-weight: 600;
-      border-radius: 6px;
-      padding: 6px 8px;
-      pointer-events: none;
-    }
-
-    .error-msg {
-      color: #ff6b6b;
-      text-align: center;
-      font-weight: bold;
-      padding: 20px;
-    }
-
-    .hint {
-      text-align: center;
-      color: #9fda4b;
-      margin-bottom: 10px;
-      font-size: 0.95rem;
-    }
-
-    .small {
-      font-size: 0.9rem;
-      color: #bde27a;
-      text-align: center;
-      margin-bottom: 8px;
-    }
-
-    /* --- zoekbalk (groot en met duidelijke focus voor TV-afstandsbediening) --- */
-    .search {
-      margin-bottom: 20px;
-    }
-
-    .search input {
-      width: 100%;
-      box-sizing: border-box;
-      padding: 14px 16px;
-      font-size: 1.4rem;
-      background: #000;
-      color: #adff2f;
-      border: 2px solid #222;
-      border-radius: 10px;
-    }
-
-    .search input::placeholder {
-      color: #6b8e23;
-    }
-
-    .search input:focus {
-      outline: none;
-      border-color: #adff2f;
-      box-shadow: 0 0 0 4px rgba(173, 255, 47, 0.3);
-    }
-
-    /* Verberg focusring van media/iframes terwijl de age-gate open is */
-    .ag-open video:focus,
-    .ag-open audio:focus,
-    .ag-open iframe:focus,
-    .ag-open embed:focus,
-    .ag-open object:focus {
-      outline: none !important;
-      box-shadow: none !important;
-    }
-
-    /* --- Age-gate styles --- */
-    .ag-overlay {
-      display: none;
-      position: fixed;
-      inset: 0;
-      align-items: center;
-      justify-content: center;
-      background: rgba(0, 0, 0, 0.6);
-      z-index: 2147483646;
-    }
-
-    .ag-panel {
-      box-sizing: border-box;
-      background: linear-gradient(160deg, #1f2a12, #0d0f0a);
-      color: #f4ffe0;
-      text-align: center;
-      padding: 2rem 1.5rem;
-      max-width: 520px;
-      width: calc(100% - 2rem);
-      max-height: calc(100vh - 2rem);
-      overflow: auto;
-      border: 3px solid #adff2f;
-      border-radius: 24px;
-      box-shadow: 0 0 40px rgba(173, 255, 47, 0.35), 0 14px 40px rgba(0, 0, 0, 0.6);
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
-      animation: ag-pop 0.35s ease-out;
-    }
-
-    @keyframes ag-pop {
-      from { opacity: 0; transform: scale(0.85); }
-      to { opacity: 1; transform: scale(1); }
-    }
-
-    .ag-panel img {
-      width: 120px;
-      height: 120px;
-    }
-
-    .ag-panel h2 {
-      margin: 0.75rem 0;
-      font-size: 1.9rem;
-      color: #adff2f;
-    }
-
-    .ag-panel p {
-      margin: 0;
-      font-size: 1.25rem;
-      line-height: 1.5;
-    }
-
-    .ag-actions {
-      margin-top: 1.5rem;
-    }
-
-    .ag-actions button {
-      padding: 0.8rem 2.5rem;
-      font-size: 1.3rem;
-      font-weight: bold;
-      border: 0;
-      border-radius: 999px;
-      background: #adff2f;
-      color: #111;
-      cursor: pointer;
-    }
-
-    /* Zorg dat de knop een duidelijke focusring krijgt */
-    .ag-actions button:focus {
-      outline: none;
-      box-shadow: 0 0 0 4px #111, 0 0 0 8px #fff;
-    }
-
-    .ag-panel:focus {
-      outline: none;
-      box-shadow: none;
-    }
-
-    /* while ag-open: make media non-clickable via pointer-events suppression */
-    .ag-open .video-frame,
-    .ag-open iframe,
-    .ag-open video,
-    .ag-open audio {
-      pointer-events: none !important;
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      * {
-        transition: none !important;
-        animation: none !important;
-      }
-    }
-  </style>
+  /* ---- kijkpagina op tablet, laptop en tv ---- */
+  #watch-poster{display:none; width:100%; padding:0; border:0; background:#000; overflow:hidden;
+    border-radius:var(--radius); box-shadow:var(--shadow)}
+  #watch-poster img{display:block; width:100%; height:calc(100vh - 270px); min-height:260px; object-fit:contain}
+  @media (min-width:900px), (min-width:600px) and (min-height:600px){
+    .wrap{max-width:1600px; padding-left:24px; padding-right:24px}
+    #player .inner{max-width:none}
+    #grid{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+    .card .poster{aspect-ratio:16/9}
+    body.watching .wrap{padding-bottom:32px}
+    body.watching header{padding:10px 0}
+    body.watching header img.logo{width:80px}
+    body.watching header .titles h1{font-size:1.9rem}
+    body.watching #watch-poster{display:block}
+    body.watching #player{position:static; margin-top:12px; border:3px solid #9a6530; border-radius:var(--radius)}
+  }
+</style>
 </head>
-
 <body>
-  <header id="site-header"></header>
-  <p class="license">Dit project valt onder de Attribution-NonCommercial-ShareAlike (<a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.en" target="_blank" rel="noopener noreferrer">CC BY-NC-SA</a>) licensie - Bron FC Knaagdier.</p>
 
-  <main>
-    <div class="search">
-      <input type="search" id="search-input" placeholder="Zoeken op titel..." aria-label="Zoeken" autocomplete="off" />
+<div id="ag-overlay" class="ag-overlay" role="dialog" aria-modal="true" aria-labelledby="ag-title">
+  <div class="ag-panel">
+    <h1 id="ag-title">Het zijn maar sprookjes!</h1>
+    <p id="ag-text">Op deze website staan alleen sprookjes.</p>
+    <p class="highlight" id="ag-highlight">Niks is echt.</p>
+    <p id="ag-extra">Alles is verzonnen.</p>
+    <div class="ag-actions">
+      <button id="ag-accept" type="button">Ik snap het!</button>
     </div>
-    <p id="no-results" class="hint" style="display:none;">Geen resultaten gevonden.</p>
-    <div id="video-container">
-      <p id="status-msg">Inhoud laden...</p>
-    </div>
-  </main>
+  </div>
+</div>
 
-  <div id="ag-overlay" class="ag-overlay" hidden>
-    <div id="ag-panel" class="ag-panel" role="alertdialog" aria-modal="true" aria-labelledby="ag-title" aria-describedby="ag-text">
-      <img src="images/fc knaagdier logo.jpg" alt="">
-      <h2 id="ag-title" data-notice="title">Het zijn maar sprookjes!</h2>
-      <p id="ag-text"><span data-notice="text">Op deze website staan alleen sprookjes.</span><br><strong data-notice="highlight">Niks is echt.</strong> <span data-notice="extra">Alles is verzonnen.</span></p>
-      <div class="ag-actions">
-        <button type="button" id="ag-accept" data-notice="button">Ik snap het!</button>
+<div class="wrap">
+  <header>
+    <img class="logo" id="site-logo" src="images/fc%20knaagdier%20logo.jpg" alt="FC Knaagdier logo" />
+    <div class="titles">
+      <h1>Rodent<span class="tube">tube</span> Kids</h1>
+    </div>
+    <div class="stats" aria-label="Statistieken">
+      <div class="stat"><b id="stat-tracks">–</b><span>nummers</span></div>
+      <div class="stat"><b id="stat-favs">0</b><span>favorieten</span></div>
+      <div class="stat"><b id="stat-played">0</b><span>afgespeeld</span></div>
+    </div>
+  </header>
+
+  <section id="watch">
+    <button id="watch-poster" type="button" aria-label="Volledig scherm"><img id="watch-img" alt="" /></button>
+<div id="player" aria-label="Muziekspeler">
+  <div class="inner">
+    <img class="thumb" id="now-poster" alt="" />
+    <div class="now">
+      <b id="now-title">Kies een nummer</b>
+      <span id="now-artist">FC Knaagdier</span>
+    </div>
+    <div class="controls">
+      <button class="cbtn" id="btn-shuffle" type="button" aria-pressed="false" aria-label="Shuffle aan/uit" title="Shuffle (S)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+      </button>
+      <button class="cbtn" id="btn-prev" type="button" aria-label="Vorige nummer" title="Vorige (P)">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9.5 12z"/></svg>
+      </button>
+      <button class="cbtn" id="btn-play" type="button" aria-label="Afspelen of pauzeren" title="Afspelen/pauzeren (spatie)">
+        <svg id="icon-play" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>
+        <svg id="icon-pause" viewBox="0 0 24 24" fill="currentColor" hidden><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>
+      </button>
+      <button class="cbtn" id="btn-next" type="button" aria-label="Volgende nummer" title="Volgende (N)">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l10.5-7z"/></svg>
+      </button>
+      <button class="cbtn" id="btn-repeat" type="button" aria-pressed="false" aria-label="Herhalen: uit" title="Herhalen (R)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
+        <span class="badge" id="repeat-badge" hidden>1</span>
+      </button>
+    </div>
+    <div class="extras">
+      <button class="cbtn" id="btn-fav" type="button" aria-pressed="false" aria-label="Favoriet aan/uit" title="Favoriet (F)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7.5-4.7-10-9.3C.4 8.6 2.3 5 5.7 5c2 0 3.4 1.1 4.3 2.4h4c.9-1.3 2.3-2.4 4.3-2.4 3.4 0 5.3 3.6 3.7 6.7C19.5 16.3 12 21 12 21z" transform="scale(.92) translate(1,0)"/></svg>
+      </button>
+      <button class="cbtn" id="btn-share" type="button" aria-label="Deel dit nummer" title="Deel link (C)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.6 6.8-4.2M8.6 13.4l6.8 4.2"/></svg>
+      </button>
+      <a class="cbtn" id="btn-download" href="#" download aria-label="Download dit nummer" title="Download MP3 (D)" style="text-decoration:none">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 21h16"/></svg>
+      </a>
+      <select id="speed" aria-label="Afspeelsnelheid" title="Snelheid">
+        <option value="0.75">0,75×</option><option value="1" selected>1×</option>
+        <option value="1.25">1,25×</option><option value="1.5">1,5×</option><option value="2">2×</option>
+      </select>
+      <select id="sleep" aria-label="Slaaptimer" title="Slaaptimer">
+        <option value="0">Slaap uit</option><option value="15">15 min</option>
+        <option value="30">30 min</option><option value="60">60 min</option>
+      </select>
+      <span id="sleep-label" aria-live="polite"></span>
+    </div>
+    <div class="seekrow">
+      <span id="time-cur">0:00</span>
+      <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Positie in nummer" />
+      <span id="time-dur">-:--</span>
+    </div>
+  </div>
+</div>
+  </section>
+
+  <p class="license">Deze website bevat alleen sprookjes. Niks is echt.<br>
+    Dit project valt onder de Attribution-NonCommercial-ShareAlike
+    (<a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.en" target="_blank" rel="noopener noreferrer">CC BY-NC-SA</a>)
+    licentie — Bron FC Knaagdier.</p>
+
+  <div class="toolbar">
+    <div class="toolbar-row">
+      <div class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
+        <input type="search" id="search-input" placeholder="Zoeken op titel…  ( / )" aria-label="Zoeken op titel" autocomplete="off" />
       </div>
+      <select id="sort" aria-label="Sorteren">
+        <option value="original">Volgorde</option>
+        <option value="az">Titel A–Z</option>
+        <option value="za">Titel Z–A</option>
+      </select>
+      <button class="btn primary" id="btn-shuffle-play" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+        Shuffle afspelen
+      </button>
+    </div>
+    <div class="chips" role="group" aria-label="Filter">
+      <button class="chip" data-filter="all" aria-pressed="true" type="button">Alle nummers</button>
+      <button class="chip" data-filter="fav" aria-pressed="false" type="button">Favorieten</button>
+      <button class="chip" data-filter="recent" aria-pressed="false" type="button">Laatst afgespeeld</button>
     </div>
   </div>
 
-  <script>
-    /* ===== IndexedDB helpers & DB with queue-store ===== */
-const DB_NAME = 'rodenttube-db';
-const DB_VERSION = 2;
-const STORE = 'videos-store';
-const QUEUE_STORE = 'queue-store';
+  <main>
+    <p id="status" class="hint">Inhoud laden…</p>
+    <div id="grid" aria-live="polite"></div>
+    <p id="no-results" class="hint" hidden>Geen nummers gevonden. Probeer een andere zoekterm of filter.</p>
+  </main>
+</div>
 
-// Initialize in-memory cache for blobs
-window._blobCache = window._blobCache || {};
+<div id="toast" role="status"></div>
+<div id="fullscreen-player" hidden>
+  <button id="fs-close" type="button" aria-label="Sluit fullscreen">✕</button>
+  <div id="fs-container">
+    <img id="fs-poster" alt="" />
+    <div id="fs-info">
+      <h2>Laden...</h2>
+      <p>FC Knaagdier</p>
+    </div>
+    <input type="range" id="fs-seek" min="0" max="1000" value="0" aria-label="Positie in nummer" />
+    <div id="fs-controls">
+      <button id="fs-prev" type="button" aria-label="Vorige">⏮</button>
+      <button id="fs-play" type="button" aria-label="Afspelen">▶</button>
+      <button id="fs-next" type="button" aria-label="Volgende">⏭</button>
+    </div>
+    <div id="fs-hint">Select = sluiten | A = spelen | Pijltjes = navigatie</div>
+  </div>
+</div>
+<audio id="audio" preload="metadata"></audio>
 
-function openDb() {
-  return Promise.resolve(null); // Fallback stub
-}
-
-async function idbGet(key) {
-  try {
-    const data = sessionStorage.getItem('video_' + key);
-    const meta = data ? JSON.parse(data) : {};
-    return window._blobCache[key] ? { ...meta, blob: window._blobCache[key] } : null;
-  } catch (e) {
-    console.warn('[idb] get failed', e);
-    return null;
-  }
-}
-
-async function idbPut(key, value) {
-  try {
-    // Store blob + metadata in sessionStorage using a temporary object URL
-    const blobUrl = URL.createObjectURL(value.blob);
-    sessionStorage.setItem('video_' + key, JSON.stringify({
-      savedAt: value.savedAt,
-      src: value.src,
-      filename: value.filename,
-      blobUrl: blobUrl,
-      size: value.blob.size,
-      type: value.blob.type
-    }));
-    window._blobCache[key] = value.blob;
-  } catch (e) {
-    console.warn('[idb] put failed', e);
-  }
-}
-
-async function idbDelete(key) {
-  try {
-    sessionStorage.removeItem('video_' + key);
-    delete window._blobCache[key];
-  } catch (e) {}
-}
-
-/* ===== Download queue (in-memory) ===== */
-const downloadQueue = [];
-
-async function enqueueDownload(key, url, index, filename) {
-  await queueAdd({
-    key: key,
-    url: url,
-    index: index,
-    filename: filename,
-    retries: 0
-  });
-  // Start worker if not already running
-  if (!workerActive) {
-    processQueueLoop();
-  }
-}
-
-async function queueAdd(item) {
-  downloadQueue.push(item);
-  return downloadQueue.length - 1;
-}
-
-async function queueGetNext() {
-  if (downloadQueue.length === 0) return null;
-  return { qid: 0, item: downloadQueue[0] };
-}
-
-async function queueDelete(qid) {
-  downloadQueue.shift();
-}
-
-/* ===== state & helpers ===== */
-const CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
-const state = {
-  currentIndex: 0,
-  videoElements: [],
-  videoData: [],
-  visibleIndexes: [],
-  columns: window.innerWidth >= 768 ? 2 : 1
+<script>
+'use strict';
+/* RodentTube player — direct streaming, geen downloads/tracking.
+   Data komt uit content.json; favorieten/voorkeuren blijven lokaal (localStorage). */
+const $ = id => document.getElementById(id);
+const audio = $('audio');
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem('rodenttube:'+k); return v===null?d:JSON.parse(v);}catch(e){return d;} },
+  set(k, v){ try{ localStorage.setItem('rodenttube:'+k, JSON.stringify(v)); }catch(e){} }
 };
-
-function setOverlay(wrapper, text) {
-  let ov = wrapper.querySelector('.overlay');
-  if (!text) { if (ov) ov.remove(); return; }
-  if (!ov) {
-    ov = document.createElement('div');
-    ov.className = 'overlay';
-    wrapper.querySelector('.video-frame').appendChild(ov);
-  }
-  ov.textContent = text;
+const state = {
+  tracks: [], view: [], current: -1, filter: 'all', sort: 'original',
+  shuffle: !!store.get('shuffle', false),
+  repeat: store.get('repeat', 'off'),           // off | all | one
+  favorites: new Set(store.get('favorites', [])),
+  recent: store.get('recent', []),
+  played: store.get('played', 0),
+  history: [], sleepUntil: 0, seeking: false
+};
+const slug = t => (t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+  .replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const norm = s => (s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const fmt = s => isFinite(s) ? Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0') : '-:--';
+let toastTimer = 0;
+function toast(msg){
+  const el = $('toast'); el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=>el.classList.remove('show'), 2600);
 }
 
-/* ===== fetch streaming with progress -> blob (reader-based) ===== */
-async function fetchBlobWithProgress(url, onProgress) {
-  const resp = await fetch(url, { mode: 'cors' });
-  // Removed: if (resp.type === 'opaque') throw new Error('Opaque response (CORS). Server must allow CORS.');
-  if (!resp.ok) throw new Error('Network response not OK: ' + resp.status);
-
-  const total = resp.headers.get('Content-Length') ? parseInt(resp.headers.get('Content-Length'), 10) : null;
-
-  if (resp.body && typeof resp.body.getReader === 'function') {
-    const reader = resp.body.getReader();
-    const streamed = new ReadableStream({
-      start(controller) {
-        let received = 0;
-        function push() {
-          reader.read().then(({ done, value }) => {
-            if (done) { controller.close(); return; }
-            received += value.byteLength || 0;
-            if (onProgress) onProgress(received, total);
-            controller.enqueue(value);
-            push();
-          }).catch(err => controller.error(err));
-        }
-        push();
-      }
-    });
-    const newResp = new Response(streamed, {
-      headers: { 'Content-Type': resp.headers.get('Content-Type') || 'application/octet-stream' }
-    });
-    const blob = await newResp.blob();
-    return { blob, headers: resp.headers };
-  } else {
-    const blob = await resp.blob();
-    if (onProgress) onProgress(blob.size, blob.size);
-    return { blob, headers: resp.headers };
-  }
-}
-
-/* ===== ensureDownloadedAndGetObjectURL (used for pre-cache check; worker handles main downloads) ===== */
-async function ensureDownloadedAndGetObjectURL(videoEl, srcUrl, key, wrapper) {
-  if (videoEl.dataset.blobUrl) return videoEl.dataset.blobUrl;
-
-  // try read from IDB
-  try {
-    const stored = await idbGet(key);
-    if (stored && stored.blob) {
-      const url = URL.createObjectURL(stored.blob);
-      videoEl.dataset.blobUrl = url;
-      return url;
-    }
-  } catch (e) {
-    console.warn('[idb] read error', e);
-  }
-
-  // If not found in cache, we won't directly download here anymore:
-  // the play-handler now enqueues the download so the single worker does it.
-  return null;
-}
-
-/* ===== single worker logic (max 1 concurrent download) ===== */
-let workerActive = false;
-let workerStop = false;
-
-/* enqueue guard: prevent duplicate enqueue/parallel attempts for same key */
-const enqueueGuards = new Map(); // key -> true
-
-function isQueuedOrDownloading(key) { return enqueueGuards.has(key); }
-function markQueued(key) { enqueueGuards.set(key, true); }
-function unmarkQueued(key) { enqueueGuards.delete(key); }
-
-async function processQueueLoop() {
-  if (workerActive) return;
-  workerActive = true;
-  try {
-    while (!workerStop) {
-      const next = await queueGetNext();
-      if (!next) {
-        await new Promise(r => setTimeout(r, 500));
-        continue;
-      }
-      const { qid, item } = next; // item: { key, url, index, filename, retries }
-      const wrapper = document.getElementById('wrap-' + item.index);
-      try {
-        if (wrapper) setOverlay(wrapper, 'Downloading 0%');
-        const { blob, headers } = await fetchBlobWithProgress(item.url, (rec, total) => {
-          const pct = total ? Math.round(rec / total * 100) : Math.min(99, Math.round(rec / 1024 / 100));
-          if (wrapper) setOverlay(wrapper, 'Downloading ' + pct + '%');
-        });
-        if (!blob) throw new Error('Geen blob ontvangen');
-        await idbPut(item.key, {
-          blob: blob,
-          savedAt: Date.now(),
-          src: item.url,
-          filename: item.filename
-        });
-        await queueDelete(qid);
-        if (wrapper) setOverlay(wrapper, '');
-        document.dispatchEvent(new CustomEvent('video-downloaded', { detail: { key: item.key, index: item.index } }));
-        unmarkQueued(item.key);
-      } catch (err) {
-        console.error('[worker] download failed for URL:', item.url, 'Error:', err.message || err);
-        item.retries = (item.retries || 0) + 1;
-        if (item.retries >= 3) {
-          await queueDelete(qid);
-          if (wrapper) setOverlay(wrapper, 'Download failed: ' + (err.message || 'Unknown error'));
-          document.dispatchEvent(new CustomEvent('video-download-failed', { detail: { item, error: err } }));
-          unmarkQueued(item.key);
-        } else {
-          await queueDelete(qid);
-          await queueAdd(item);
-          await new Promise(r => setTimeout(r, 1000));
-        }
-      }
-    }
-  } finally {
-    workerActive = false;
-    // FIXED: Restart worker if queue still has items
-    if (!workerStop) {
-      const hasMore = await queueGetNext();
-      if (hasMore) {
-        setTimeout(() => processQueueLoop(), 100);
-      }
-    }
-  }
-}
-
-/* ===== speaker-icoon en afspeeltijd ===== */
-const SPEAKER_SVG = '<svg class="speaker" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>';
-
-function formatTime(seconds) {
-  if (!Number.isFinite(seconds)) return '--:--';
-  const s = Math.floor(seconds);
-  return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
-}
-
-function createPlayer(audio) {
-  const player = document.createElement('div');
-  player.className = 'player';
-  player.innerHTML = SPEAKER_SVG;
-  const time = document.createElement('span');
-  player.appendChild(time);
-
-  const showTime = () => {
-    time.textContent = formatTime(audio.currentTime) + ' / ' + formatTime(audio.duration);
-  };
-  ['timeupdate', 'durationchange', 'emptied'].forEach(type => audio.addEventListener(type, showTime));
-  audio.addEventListener('playing', () => player.classList.add('playing'));
-  ['pause', 'ended', 'waiting', 'emptied'].forEach(type => audio.addEventListener(type, () => player.classList.remove('playing')));
-  showTime();
-
-  return player;
-}
-
-/* ===== play / render logic (integrated with queue) ===== */
-function pauseAllExcept(videoEl) {
-  document.querySelectorAll('audio').forEach(v => {
-    if (v !== videoEl && !v.paused) {
-      try { v.pause(); } catch (e) {}
-    }
+/* ---------- sprookjesmelding (onthoudt alleen deze browsersessie) ---------- */
+(function notice(){
+  const overlay = $('ag-overlay');
+  let accepted = false;
+  try{ accepted = sessionStorage.getItem('rodenttube:notice-ok') === '1'; }catch(e){}
+  if (accepted) return;
+  overlay.style.display = 'flex';
+  document.body.style.overflow = 'hidden';
+  const accept = $('ag-accept');
+  accept.focus();
+  accept.addEventListener('click', () => {
+    try{ sessionStorage.setItem('rodenttube:notice-ok','1'); }catch(e){}
+    overlay.style.display = 'none'; document.body.style.overflow = '';
+    const first = document.querySelector('.card'); if (first) first.focus();
   });
-}
-
-function setBlobUrlForVideo(videoEl, objectUrl) {
-  const prev = videoEl.dataset.blobUrl;
-  if (prev) {
-    try { URL.revokeObjectURL(prev); } catch (e) {}
-  }
-  videoEl.dataset.blobUrl = objectUrl;
-}
-
-// revoke na veilige delay (bijv. 30s) als fallback
-function revokeLater(url, ms = 30_000) {
-  setTimeout(() => { try { URL.revokeObjectURL(url); } catch(e){} }, ms);
-}
-
-function updateFocus() {
-  document.querySelectorAll('.video-wrapper').forEach((w, i) => {
-    w.classList.toggle('active', i === state.currentIndex);
+  overlay.addEventListener('keydown', e => {
+    if (e.key === 'Tab' || e.key.startsWith('Arrow')){ e.preventDefault(); accept.focus(); }
   });
-  const active = document.getElementById('wrap-' + state.currentIndex);
-  if (active) {
-    try { active.scrollIntoView({ behavior:'smooth', block:'center' }); } catch(e) { active.scrollIntoView(); }
-    active.focus({preventScroll:true});
-  }
-}
-
-/* render function (uses enqueue on play) */
-function renderVideosDownloadOnPlay(videoData) {
-  const container = document.getElementById('video-container');
-  container.innerHTML = '';
-  state.videoElements = [];
-
-  videoData.forEach((item, index) => {
-    const wrap = document.createElement('div');
-    wrap.className = 'video-wrapper';
-    wrap.id = 'wrap-' + index;
-    wrap.tabIndex = 0;
-
-    const title = document.createElement('h2');
-    title.innerText = item.title || ('Music ' + (index+1));
-
-    const frame = document.createElement('div');
-    frame.className = 'video-frame';
-
-    // Foto toevoegen
-    const img = document.createElement('img');
-    img.src = item.poster || ''; 
-    img.alt = item.title || 'Foto';
-    frame.appendChild(img);
-
-    const audio = document.createElement('audio');
-    audio.preload = 'metadata'; // zodat de totale speelduur meteen zichtbaar is
-    audio.src = item.src;
-    audio.dataset.originalSrc = item.src; // Originele URL bewaren voor tracking
-
-    // Add a flag to prevent duplicate play handler execution
-    let playHandlerInProgress = false;
-    
-    const key = item.id || item.src;
-    audio.addEventListener('play', async (e) => {
-      if (playHandlerInProgress) {
-        console.log('[play handler] in progress, ignoring');
-        return;
-      }
-      
-      playHandlerInProgress = true;
-      console.log('[play handler] started for key:', key);
-
-      try {
-        // if cached blob present, use it
-        if (audio.dataset.blobUrl) {
-          if (audio.src !== audio.dataset.blobUrl) {
-            audio.src = audio.dataset.blobUrl;
-            audio.load();
-            await audio.play();
-          }
-
-          // Tracking aanroepen wanneer het afspelen echt begint
-          fetch("track.php", {
-              method: "POST",
-              headers: { "Content-Type": "application/x-www-form-urlencoded" },
-              body: "bestand=" + encodeURIComponent(audio.dataset.originalSrc)
-          }).catch(e => console.warn('Tracking failed', e));
-
-          playHandlerInProgress = false;
-          pauseAllExcept(audio);
-          return;
-        }
-
-        // Als we nog geen blob hebben: stop direct met streamen en wacht op download
-        audio.pause();
-
-        // If already cached in IDB (pre-check), attach and play
-        try {
-          const rec2 = await idbGet(key);
-          if (rec2 && rec2.blob) {
-            console.log('[play handler] found in IDB cache');
-            const url = URL.createObjectURL(rec2.blob);
-            setBlobUrlForVideo(audio, url);
-            audio.src = url;
-            audio.load();
-            await audio.play();
-
-            fetch("track.php", {
-                method: "POST",
-                headers: { "Content-Type": "application/x-www-form-urlencoded" },
-                body: "bestand=" + encodeURIComponent(audio.dataset.originalSrc)
-            }).catch(e => console.warn('Tracking failed', e));
-
-            playHandlerInProgress = false;
-            pauseAllExcept(audio);
-            return;
-          }
-        } catch (e) { console.warn('cache check read error', e); }
-
-        // not cached: enqueue download and wait
-        console.log('[play handler] enqueueing download');
-        if (!isQueuedOrDownloading(key)) {
-          markQueued(key);
-          enqueueDownload(key, item.src, index, item.filename || ('video-' + index));
-        }
-        setOverlay(wrap, 'Downloading…');
-        playHandlerInProgress = false;
-
-        // wait for download to complete and then play
-        const onDownloaded = async (ev) => {
-          if (ev.detail.key !== key) return;
-          cleanup();
-          try {
-            const rec2 = await idbGet(key);
-            if (rec2 && rec2.blob) {
-              const url = URL.createObjectURL(rec2.blob);
-              setBlobUrlForVideo(audio, url);
-              audio.src = url;
-              audio.load();
-              setOverlay(wrap, '');
-              try { 
-                fetch("track.php", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-                    body: "bestand=" + encodeURIComponent(audio.dataset.originalSrc)
-                }).catch(e => console.warn('Tracking failed', e));
-
-                await audio.play(); 
-                pauseAllExcept(audio); 
-              } catch(err) { 
-                console.warn('play after download failed', err);
-              }
-            } else {
-              setOverlay(wrap, 'Download failed');
-            }
-          } catch (e) {
-            console.error('error after download', e);
-            setOverlay(wrap, 'Download failed');
-          }
-        };
-
-        const onFailed = (ev) => {
-          if (!ev.detail || !ev.detail.item) return;
-          const it = ev.detail.item;
-          if (it.key !== key && it.src !== item.src) return;
-          cleanup();
-          setOverlay(wrap, 'Download failed: ' + (ev.detail.error?.message || 'Network error'));
-          unmarkQueued(key);
-        };
-
-        const timeoutId = setTimeout(() => {
-          document.removeEventListener('video-downloaded', onDownloaded);
-          document.removeEventListener('video-download-failed', onFailed);
-          setOverlay(wrap, 'Download timeout');
-          unmarkQueued(key);
-        }, 1000 * 60 * 5); // 5 minutes
-
-        function cleanup() {
-          clearTimeout(timeoutId);
-          document.removeEventListener('video-downloaded', onDownloaded);
-          document.removeEventListener('video-download-failed', onFailed);
-          unmarkQueued(key);
-        }
-
-        document.addEventListener('video-downloaded', onDownloaded);
-        document.addEventListener('video-download-failed', onFailed);
-      } catch (e) {
-        console.error('[play handler] error', e);
-        playHandlerInProgress = false;
-      }
-    });
-
-    // wrapper click / keyboard
-    wrap.addEventListener('click', () => {
-      wrap.focus();
-      if (audio.paused) audio.play().catch(()=>{}); else audio.pause();
-    });
-    wrap.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        state.currentIndex = index;
-        updateFocus();
-        // Trigger play through the play handler properly
-        setTimeout(() => {
-          if (audio.paused) audio.play().catch(()=>{}); else audio.pause();
-        }, 0);
-      }
-    });
-
-    audio.addEventListener('playing', () => pauseAllExcept(audio));
-
-    // append
-    frame.appendChild(audio);
-    frame.appendChild(createPlayer(audio));
-    wrap.appendChild(title);
-    wrap.appendChild(frame);
-    container.appendChild(wrap);
-state.videoElements.push(audio);
-
-// pre-check cache (populate dataset.blobUrl if present and valid)
-(async () => {
-  try {
-    const stored = await idbGet(key);
-    const now = Date.now();
-    let valid = false;
-
-    if (stored && stored.blob) {
-      // invalideer als de bron-URL is veranderd
-      if (stored.src && stored.src !== item.src) {
-        valid = false;
-      }
-      // invalideer als TTL verstreken is
-      else if (stored.savedAt && (now - stored.savedAt) > CACHE_TTL_MS) {
-        valid = false;
-      } else {
-        valid = true;
-      }
-    }
-
-    if (valid) {
-      const url = URL.createObjectURL(stored.blob);
-      audio.dataset.blobUrl = url;
-    } else if (stored && !valid) {
-      // verwijder stale entry zodat worker opnieuw kan downloaden
-      try {
-        await idbDelete(key);
-      } catch (e) {
-        console.warn('Kon stale cache niet verwijderen', e);
-      }
-    }
-      } catch (e) {
-        console.warn('cache check failed', e);
-      }
-    })();
-  });
-
-  updateFocus();
-}
-
-/* ===== license-tekst uit content.json, met klikbare links ===== */
-function renderLicense(text) {
-  const el = document.querySelector('.license');
-  el.textContent = '';
-  text.split(/(https?:\/\/\S+)/).forEach((part, i) => {
-    if (i % 2 === 0) { el.append(part); return; }
-    const a = document.createElement('a');
-    a.href = part;
-    a.textContent = part;
-    a.target = '_blank';
-    a.rel = 'noopener noreferrer';
-    el.append(a);
-  });
-}
-
-/* ===== content loader ===== */
-async function loadContent() {
-  const container = document.getElementById('video-container');
-  const status = document.getElementById('status-msg');
-  if (status) status.innerText = 'Inhoud laden...';
-
-  try {
-    const resp = await fetch('content.json?v=' + Date.now());
-    if (!resp.ok) throw new Error('Kan content.json niet laden (HTTP ' + resp.status + ')');
-    const data = await resp.json();
-    if (!data || !Array.isArray(data.music)) throw new Error('content.json heeft geen "music" array');
-
-    // Encode video src URLs to handle spaces and special characters
-    data.music.forEach(video => {
-      if (video.src) video.src = encodeURI(video.src);
-    });
-
-    if (data.site && data.site.logo) document.getElementById('site-header').innerHTML = '<img src="' + data.site.logo + '" alt="Logo">';
-    if (data.site && data.site.backgroundImage) document.body.style.backgroundImage = "url('" + data.site.backgroundImage + "')";
-    if (data.license) renderLicense(data.license);
-    document.querySelectorAll('[data-notice]').forEach(el => {
-      const text = data.notice && data.notice[el.dataset.notice];
-      if (text) el.textContent = text;
-    });
-
-    state.videoData = data.music;
-    renderVideosDownloadOnPlay(state.videoData);
-    applySearch();
-
-    if (status) status.style.display = 'none';
-  } catch (err) {
-    console.error('loadContent fout:', err);
-    container.innerHTML = '<div class="error-msg">Oeps! Er ging iets mis bij het laden:<br>' + err.message + '</div>';
-    if (status) status.style.display = 'none';
-  }
-}
-/* ===== zoeken op titel (ook bruikbaar met afstandsbediening / schermtoetsenbord) ===== */
-const searchInput = document.getElementById('search-input');
-const noResults = document.getElementById('no-results');
-
-function applySearch() {
-  const words = searchInput.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  state.visibleIndexes = [];
-
-  state.videoData.forEach((item, index) => {
-    const title = (item.title || '').toLowerCase();
-    const match = words.every(word => title.indexOf(word) !== -1);
-    const wrap = document.getElementById('wrap-' + index);
-    if (wrap) wrap.style.display = match ? '' : 'none';
-    if (match) state.visibleIndexes.push(index);
-  });
-
-  noResults.style.display = (state.visibleIndexes.length || !state.videoData.length) ? 'none' : '';
-  // zorg dat de focus niet op een verborgen video blijft staan
-  if (state.visibleIndexes.length && state.visibleIndexes.indexOf(state.currentIndex) === -1) {
-    state.currentIndex = state.visibleIndexes[0];
-  }
-}
-
-searchInput.addEventListener('input', applySearch);
-// oudere TV-browsers vuren soms geen input-event: keyup als vangnet
-searchInput.addEventListener('keyup', applySearch);
-// pijl omlaag springt van de zoekbalk naar de resultaten
-searchInput.addEventListener('keydown', (e) => {
-  if (e.key === 'ArrowDown' && state.visibleIndexes.length) {
-    e.preventDefault();
-    updateFocus();
-  }
-});
-
-/* ===== keyboard navigation (arrows + Enter/Space) ===== */
-document.addEventListener('keydown', (e) => {
-  const visible = state.visibleIndexes;
-  if (!visible.length) return;
-
-  const activeEl = document.activeElement;
-  const isVideoFocused = activeEl && (activeEl.tagName === 'AUDIO' || activeEl.tagName === 'VIDEO');
-  if (isVideoFocused) return; // don't interfere
-  if (activeEl === searchInput) return; // zoekbalk gebruikt eigen toetsen (tekst, spatie)
-
-  // navigeer alleen door de zichtbare (gefilterde) items
-  const total = visible.length;
-  const pos = Math.max(0, visible.indexOf(state.currentIndex));
-
-  if (e.key === 'ArrowRight') { e.preventDefault(); state.currentIndex = visible[(pos + 1) % total]; updateFocus(); }
-  else if (e.key === 'ArrowLeft') { e.preventDefault(); state.currentIndex = visible[(pos - 1 + total) % total]; updateFocus(); }
-  else if (e.key === 'ArrowDown') { e.preventDefault(); state.currentIndex = visible[Math.min(total - 1, pos + state.columns)]; updateFocus(); }
-  else if (e.key === 'ArrowUp') {
-    e.preventDefault();
-    if (pos < state.columns) searchInput.focus(); // bovenste rij: terug naar de zoekbalk
-    else { state.currentIndex = visible[pos - state.columns]; updateFocus(); }
-  }
-  else if (e.key === 'Enter' || e.key === ' ') {
-    const focused = document.activeElement;
-    if (!focused || !focused.classList || !focused.classList.contains('video-wrapper')) {
-      e.preventDefault();
-      const v = state.videoElements[state.currentIndex];
-      const wrap = document.getElementById('wrap-' + state.currentIndex);
-      if (wrap) wrap.focus();
-      if (v) { if (v.paused) v.play().catch(()=>{}); else v.pause(); }
-    }
-  }
-});
-
-/* ===== revoke object URLs on unload ===== */
-window.addEventListener('beforeunload', () => {
-  document.querySelectorAll('audio').forEach(v => {
-    if (v.dataset && v.dataset.blobUrl) {
-      try { URL.revokeObjectURL(v.dataset.blobUrl); } catch (e) {}
-    }
-  });
-});
-
-/* ===== start ===== */
-window.addEventListener('resize', () => { state.columns = window.innerWidth >= 768 ? 2 : 1; });
-// language: javascript
-window.addEventListener('load', async () => {
-  await loadContent();
-  processQueueLoop();
-});
-  </script>
-
-
-
-  <script>
-    (function () {
-  'use strict';
-
-  const STORAGE_KEY = 'fairytaleNoticeSeen';
-
-  const gate = document.getElementById('ag-overlay');
-  const panel = document.getElementById('ag-panel');
-  const acceptBtn = document.getElementById('ag-accept');
-  if (!gate || !panel || !acceptBtn) return;
-
-  const FOCUSABLE_SELECTOR = 'a[href], area[href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), iframe, video, audio, [tabindex]:not([tabindex="-1"])';
-  let focusable = [];
-  let firstFocusable = null;
-  let lastFocusable = null;
-
-  // store top-level siblings except the gate
-  const topLevel = Array.from(document.querySelectorAll('body > *')).filter(n => n !== gate);
-
-  // --- Media state handling (so we can restore) ---
-  const mediaState = new WeakMap();
-  const wrapperState = new WeakMap();
-
-  function collectMediaNodes() {
-    return Array.from(document.querySelectorAll('video, audio, iframe'));
-  }
-  function collectWrapperNodes() {
-    return Array.from(document.querySelectorAll('.video-wrapper'));
-  }
-
-  function setMediaInactive() {
-    const nodes = collectMediaNodes();
-    nodes.forEach(node => {
-      const state = {
-        hasTabindex: node.hasAttribute('tabindex'),
-        tabindex: node.getAttribute('tabindex'),
-        hasAriaHidden: node.hasAttribute('aria-hidden'),
-        ariaHidden: node.getAttribute('aria-hidden'),
-        pointerEvents: node.style ? node.style.pointerEvents : null
-    };
-
-      if (node.tagName && (node.tagName.toLowerCase() === 'video' || node.tagName.toLowerCase() === 'audio')) {
-        try {
-          state.paused = node.paused;
-          if (!node.paused) { node.pause(); state.pausedChanged = true; }
-          else state.pausedChanged = false;
-        } catch (e) { state.pausedChanged = false; }
-      }
-
-      if (node.tagName && node.tagName.toLowerCase() === 'iframe') {
-        state.src = node.getAttribute('src');
-        try {
-          const src = (state.src || '').toLowerCase();
-          if (src.includes('youtube.com') || src.includes('youtube-nocookie.com')) {
-            node.contentWindow && node.contentWindow.postMessage('{"event":"command","func":"pauseVideo","args":""}', '*');
-            state.iframePauseAttempted = true;
-          } else state.iframePauseAttempted = false;
-        } catch (e) { state.iframePauseAttempted = false; }
-      }
-
-      // prevent keyboard focusing and hide from AT
-      try { node.setAttribute('tabindex', '-1'); } catch (e) {}
-      try { node.setAttribute('aria-hidden', 'true'); } catch (e) {}
-
-      // also disable pointer events on the element itself (for clicks)
-      try { node.style.pointerEvents = 'none'; } catch (e) {}
-
-      mediaState.set(node, state);
-    });
-
-    // Also make wrapper containers non-focusable (they have tabindex=0 now)
-    const wrappers = collectWrapperNodes();
-    wrappers.forEach(w => {
-      const s = {
-        hadTabindex: w.hasAttribute('tabindex'),
-        tabindex: w.getAttribute('tabindex'),
-        pointerEvents: w.style ? w.style.pointerEvents : null
-      };
-      try { w.setAttribute('tabindex', '-1'); } catch (e) {}
-      try { w.style.pointerEvents = 'none'; } catch (e) {}
-      wrapperState.set(w, s);
-    });
-  }
-
-  function restoreMediaState() {
-    const nodes = collectMediaNodes();
-    nodes.forEach(node => {
-      const state = mediaState.get(node);
-      if (!state) return;
-      try {
-        if (state.hasTabindex) node.setAttribute('tabindex', state.tabindex);
-        else node.removeAttribute('tabindex');
-      } catch (e) {}
-      try {
-        if (state.hasAriaHidden) node.setAttribute('aria-hidden', state.ariaHidden);
-        else node.removeAttribute('aria-hidden');
-      } catch (e) {}
-
-      try {
-        // restore pointerEvents style
-        if (state.pointerEvents !== null) node.style.pointerEvents = state.pointerEvents;
-        else node.style.removeProperty('pointer-events');
-      } catch (e) {}
-
-      try {
-        if (node.tagName && (node.tagName.toLowerCase() === 'video' || node.tagName.toLowerCase() === 'audio')) {
-          if (state.pausedChanged === true && state.paused === false) {
-            node.play().catch(()=>{});
-          }
-        }
-      } catch (e) {}
-
-      mediaState.delete(node);
-    });
-
-    const wrappers = collectWrapperNodes();
-    wrappers.forEach(w => {
-      const s = wrapperState.get(w);
-      if (!s) return;
-      try {
-        if (s.hadTabindex) w.setAttribute('tabindex', s.tabindex);
-        else w.removeAttribute('tabindex');
-      } catch (e) {}
-      try {
-        if (s.pointerEvents !== null) w.style.pointerEvents = s.pointerEvents;
-        else w.style.removeProperty('pointer-events');
-      } catch (e) {}
-      wrapperState.delete(w);
-    });
-  }
-
-  // --- Hide outside content (inert where supported) ---
-  function setOutsideInert(val) {
-    topLevel.forEach(n => {
-      try { if ('inert' in n) n.inert = !!val; } catch (e) {}
-      if (val) n.setAttribute('aria-hidden', 'true');
-      else n.removeAttribute('aria-hidden');
-    });
-  }
-
-  function buildFocusableList() {
-    focusable = Array.from(gate.querySelectorAll(FOCUSABLE_SELECTOR))
-      .filter(el => { try { return el.offsetParent !== null; } catch (e) { return true; } });
-    firstFocusable = focusable[0] || panel;
-    lastFocusable = focusable[focusable.length - 1] || panel;
-  }
-
-  // focus capture handler (redirect any focus outside the gate back into the gate)
-  function onExternalFocusCapture(e) {
-    if (!gate || gate.hasAttribute('hidden')) return;
-    if (gate.contains(e.target)) return;
-
-    // DEBUG: log which element attempted to gain focus
-    console.debug('[ag] external focus attempt on:', e.target);
-
-    try { e.preventDefault && e.preventDefault(); e.stopPropagation && e.stopPropagation(); } catch (err) {}
-    const fallback = (acceptBtn && acceptBtn.offsetParent !== null) ? acceptBtn : (firstFocusable || panel);
-    try { fallback.focus(); } catch (err) {}
-  }
-
-function handleArrowNavigation(e) {
-  if (!gate || gate.hasAttribute('hidden')) return;
-  const arrowKeys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
-  if (!arrowKeys.includes(e.key)) return;
-
-  if (focusable.length === 0) buildFocusableList();
-  if (focusable.length === 0) return;
-
-  let idx = focusable.indexOf(document.activeElement);
-  if (idx === -1) {
-    if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
-      idx = focusable.length - 1;
-    } else {
-      idx = 0;
-    }
-    e.preventDefault();
-    focusable[idx].focus();
-    return;
-  }
-
-  if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
-    idx = (idx - 1 + focusable.length) % focusable.length;
-  } else {
-    idx = (idx + 1) % focusable.length;
-  }
-  e.preventDefault();
-  focusable[idx].focus();
-}
-
-function trapFocus(e) {
-  if (e.key === 'Tab') {
-    if (focusable.length === 0) {
-      e.preventDefault();
-      panel.focus();
-      return;
-    }
-    if (e.shiftKey && document.activeElement === firstFocusable) {
-      e.preventDefault();
-      lastFocusable.focus();
-      return;
-    }
-    if (!e.shiftKey && document.activeElement === lastFocusable) {
-      e.preventDefault();
-      firstFocusable.focus();
-      return;
-    }
-    return;
-  }
-  if (e.key === 'Escape') {
-    e.preventDefault();
-    closeGate();
-    return;
-  }
-  if ((e.key === 'Enter' || e.key === ' ') && gate.contains(document.activeElement)) {
-    if (document.activeElement === acceptBtn) {
-      if (e.key === ' ') e.preventDefault();
-      return;
-    }
-    e.preventDefault();
-    acceptAction();
-  }
-}
-
-  function onWindowFocus(e) {
-    if (e.target instanceof Node && !gate.contains(e.target)) {
-      try { e.preventDefault(); e.stopPropagation(); } catch (err) {}
-      (firstFocusable || panel).focus();
-    }
-  }
-
-  function openGate() {
-    // mark modal open for CSS
-    document.body.classList.add('ag-open');
-
-    setOutsideInert(true);
-    setMediaInactive();
-
-    gate.style.display = 'flex';
-    gate.removeAttribute('hidden');
-    gate.setAttribute('aria-hidden', 'false');
-    document.body.style.overflow = 'hidden';
-
-    buildFocusableList();
-
-    panel.setAttribute('tabindex', '-1');
-    panel.focus();
-
-    if (acceptBtn && acceptBtn.offsetParent !== null) acceptBtn.focus();
-    else if (firstFocusable && firstFocusable !== panel) firstFocusable.focus();
-
-    // traps: keyboard + focus capture (capture=true)
-    document.addEventListener('keydown', trapFocus, true);
-    document.addEventListener('keydown', handleArrowNavigation, true);
-    document.addEventListener('focusin', onExternalFocusCapture, true);
-    window.addEventListener('focus', onWindowFocus, true);
-  }
-
-  function closeGate() {
-    gate.style.display = 'none';
-    gate.setAttribute('hidden', '');
-    gate.setAttribute('aria-hidden', 'true');
-    document.body.style.overflow = '';
-
-    document.removeEventListener('keydown', trapFocus, true);
-    document.removeEventListener('keydown', handleArrowNavigation, true);
-    document.removeEventListener('focusin', onExternalFocusCapture, true);
-    window.removeEventListener('focus', onWindowFocus, true);
-
-    setOutsideInert(false);
-    restoreMediaState();
-
-    document.body.classList.remove('ag-open');
-
-    // focus op de kaart, niet op de audiospeler: anders werken de pijltjes van de afstandsbediening niet
-    updateFocus();
-
-    panel.removeAttribute('tabindex');
-  }
-
-  function acceptAction() {
-    closeGate();
-  }
-
-  acceptBtn.addEventListener('click', acceptAction, { passive: true });
-  acceptBtn.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); acceptAction(); } });
-
-  // show gate on DOMContentLoaded (always show - don't remember acceptance)
-  document.addEventListener('DOMContentLoaded', function () {
-    openGate();
-  });
-
 })();
-  </script>
 
+/* ---------- laden ---------- */
+async function loadContent(){
+  const resp = await fetch('content.json', {cache:'no-cache'});
+  if (!resp.ok) throw new Error('content.json laden mislukt (HTTP '+resp.status+')');
+  const data = await resp.json();
+  if (!data || !Array.isArray(data.music) || !data.music.length) throw new Error('Geen nummers in content.json');
+  if (data.site){
+    if (data.site.logo) $('site-logo').src = encodeURI(data.site.logo);
+    if (data.site.backgroundImage) document.body.style.backgroundImage = "url('"+encodeURI(data.site.backgroundImage)+"')";
+  }
+  if (data.notice){
+    const map = {title:'ag-title', text:'ag-text', highlight:'ag-highlight', extra:'ag-extra', button:'ag-accept'};
+    Object.keys(map).forEach(k => { if (data.notice[k]) $(map[k]).textContent = data.notice[k]; });
+  }
+  state.tracks = data.music.map((t,i) => ({
+    index:i, title:t.title || ('Nummer '+(i+1)), artist:t.artist || 'FC Knaagdier',
+    src:encodeURI(t.src||''), poster:encodeURI(t.poster||''), id:slug(t.title)||('nummer-'+i)
+  }));
+  $('stat-tracks').textContent = state.tracks.length;
+  updateStats(); applyView(); restoreLast();
+}
+
+function updateStats(){
+  $('stat-favs').textContent = state.favorites.size;
+  $('stat-played').textContent = state.played;
+}
+
+/* ---------- grid ---------- */
+function heartSvg(){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7.5-4.7-10-9.3C.4 8.6 2.3 5 5.7 5c2 0 3.4 1.1 4.3 2.4h4c.9-1.3 2.3-2.4 4.3-2.4 3.4 0 5.3 3.6 3.7 6.7C19.5 16.3 12 21 12 21z" transform="scale(.92) translate(1,0)"/></svg>'; }
+
+function applyView(){
+  const q = norm($('search-input').value.trim());
+  let list = state.tracks.filter(t => {
+    if (state.filter === 'fav' && !state.favorites.has(t.src)) return false;
+    if (state.filter === 'recent' && state.recent.indexOf(t.src) === -1) return false;
+    return !q || norm(t.title+' '+t.artist).indexOf(q) !== -1;
+  });
+  if (state.filter === 'recent') list.sort((a,b)=>state.recent.indexOf(a.src)-state.recent.indexOf(b.src));
+  if (state.sort === 'az') list = list.slice().sort((a,b)=>a.title.localeCompare(b.title,'nl'));
+  if (state.sort === 'za') list = list.slice().sort((a,b)=>b.title.localeCompare(a.title,'nl'));
+  state.view = list.map(t=>t.index);
+  renderGrid(list);
+  $('no-results').hidden = list.length > 0;
+  $('status').hidden = true;
+}
+
+function renderGrid(list){
+  const grid = $('grid'); grid.innerHTML = '';
+  list.forEach(t => {
+    const card = document.createElement('article');
+    card.className = 'card' + (t.index===state.current ? ' active'+(audio.paused?'':' playing') : '');
+    card.id = 'card-'+t.index; card.tabIndex = 0;
+    card.setAttribute('aria-label', t.title+' — '+t.artist);
+    card.innerHTML =
+      '<div class="poster"><img loading="lazy" alt="" src="'+t.poster+'">' +
+      '<button class="playbtn" type="button" aria-label="Speel '+t.title.replace(/"/g,'&quot;')+'"><span class="disc">' +
+      '<svg viewBox="0 0 24 24" fill="currentColor"><path d="'+(t.index===state.current && !audio.paused ? 'M6 4h4v16H6zM14 4h4v16h-4z' : 'M7 4.5v15l13-7.5z')+'"/></svg>' +
+      '</span></button>' +
+      '<span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>' +
+      '<button class="fav" type="button" aria-pressed="'+state.favorites.has(t.src)+'" aria-label="Favoriet: '+t.title.replace(/"/g,'&quot;')+'">'+heartSvg()+'</button>' +
+      '<span class="progress"></span></div>' +
+      '<div class="meta"><h2></h2><div class="artist"></div></div>';
+    card.querySelector('h2').textContent = t.title;
+    card.querySelector('.artist').textContent = t.artist;
+    card.querySelector('.playbtn').addEventListener('click', () => toggleTrack(t.index));
+    card.querySelector('.fav').addEventListener('click', e => { e.stopPropagation(); toggleFavorite(t.index); });
+    card.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); toggleTrack(t.index); }
+    });
+    grid.appendChild(card);
+  });
+  updateCardProgress();
+}
+
+/* ---------- afspelen ---------- */
+function setCurrent(i, autoplay, seekTo){
+  const t = state.tracks[i]; if (!t) return;
+  if (state.current !== i && state.current >= 0) state.history.push(state.current);
+  state.current = i;
+  if (audio.dataset.src !== t.src){
+    audio.src = t.src; audio.dataset.src = t.src;
+    if (seekTo) audio.addEventListener('loadedmetadata', function h(){
+      audio.removeEventListener('loadedmetadata', h); try{ audio.currentTime = seekTo; }catch(e){}
+    });
+  } else if (seekTo){ try{ audio.currentTime = seekTo; }catch(e){} }
+  $('now-title').textContent = t.title;
+  $('now-artist').textContent = t.artist;
+  $('now-poster').src = t.poster; $('now-poster').alt = t.title;
+  $('watch-img').src = t.poster; $('watch-img').alt = t.title;
+  document.body.classList.add('watching');
+  $('btn-download').href = t.src;
+  $('btn-download').setAttribute('download', t.title+'.mp3');
+  document.title = t.title+' — Rodenttube Kids';
+  try{ history.replaceState(null,'','?nummer='+t.id); }catch(e){}
+  updateFavButton(); refreshCards(); updateMediaSession(t);
+  store.set('last', {src:t.src, time:seekTo||0});
+  if (autoplay) audio.play().catch(()=>toast('Afspelen geblokkeerd — druk op play.'));
+}
+const docked = () => document.body.classList.contains('watching') && matchMedia('(min-width:900px), (min-width:600px) and (min-height:600px)').matches;
+function showWatch(){
+  if (!docked()) return;
+  window.scrollTo(0,0);
+  $('btn-play').focus({preventScroll:true});
+}
+function toggleTrack(i){
+  if (i === state.current && audio.dataset.src){
+    if (!audio.paused){ audio.pause(); return; }
+    audio.play().catch(()=>{});
+  }
+  else setCurrent(i, true);
+  showWatch();
+}
+function nextIndex(auto){
+  if (!state.tracks.length) return -1;
+  if (auto && state.repeat === 'one') return state.current;
+  const pool = state.view.length ? state.view : state.tracks.map(t=>t.index);
+  if (state.shuffle){
+    if (pool.length === 1) return pool[0];
+    let n; do{ n = pool[Math.floor(Math.random()*pool.length)]; }while(n === state.current);
+    return n;
+  }
+  const pos = pool.indexOf(state.current);
+  if (pos === -1) return pool[0];
+  if (pos + 1 < pool.length) return pool[pos+1];
+  return (auto && state.repeat === 'off') ? -1 : pool[0];
+}
+function playNext(auto){
+  const n = nextIndex(auto);
+  if (n === -1){ audio.pause(); toast('Einde van de lijst.'); return; }
+  if (n === state.current){ audio.currentTime = 0; audio.play().catch(()=>{}); return; }
+  setCurrent(n, true);
+}
+function playPrev(){
+  if (audio.currentTime > 3){ audio.currentTime = 0; return; }
+  const prev = state.history.pop();
+  if (prev !== undefined && prev !== state.current){ const cur = state.current; setCurrent(prev, true); state.history = state.history.filter(x=>x!==cur); return; }
+  const pool = state.view.length ? state.view : state.tracks.map(t=>t.index);
+  const pos = pool.indexOf(state.current);
+  setCurrent(pool[(pos - 1 + pool.length) % pool.length], true);
+}
+function restoreLast(){
+  const wanted = new URLSearchParams(location.search).get('nummer');
+  let i = wanted ? state.tracks.findIndex(t=>t.id===wanted) : -1;
+  if (i === -1){
+    const last = store.get('last', null);
+    if (last) i = state.tracks.findIndex(t=>t.src===last.src);
+    if (i >= 0){ setCurrent(i, false, last.time||0); return; }
+  }
+  if (i >= 0){ setCurrent(i, false); const c = $('card-'+i); if (c && !docked()) c.scrollIntoView({block:'center'}); }
+}
+
+/* ---------- favorieten / recent ---------- */
+function toggleFavorite(i){
+  const t = state.tracks[i]; if (!t) return;
+  if (state.favorites.has(t.src)){ state.favorites.delete(t.src); toast('Verwijderd uit favorieten'); }
+  else{ state.favorites.add(t.src); toast('Toegevoegd aan favorieten'); }
+  store.set('favorites', Array.from(state.favorites));
+  updateStats(); updateFavButton();
+  if (state.filter === 'fav') applyView(); else refreshCards();
+}
+function updateFavButton(){
+  const t = state.tracks[state.current];
+  $('btn-fav').setAttribute('aria-pressed', t && state.favorites.has(t.src) ? 'true' : 'false');
+}
+function refreshCards(){
+  document.querySelectorAll('.card').forEach(card => {
+    const i = Number(card.id.replace('card-',''));
+    const t = state.tracks[i];
+    card.classList.toggle('active', i === state.current);
+    card.classList.toggle('playing', i === state.current && !audio.paused);
+    const fav = card.querySelector('.fav');
+    if (fav && t) fav.setAttribute('aria-pressed', state.favorites.has(t.src) ? 'true' : 'false');
+    const path = card.querySelector('.playbtn svg path');
+    if (path) path.setAttribute('d', i===state.current && !audio.paused ? 'M6 4h4v16H6zM14 4h4v16h-4z' : 'M7 4.5v15l13-7.5z');
+  });
+}
+function updateCardProgress(){
+  const card = $('card-'+state.current); if (!card) return;
+  const bar = card.querySelector('.progress');
+  if (bar && isFinite(audio.duration) && audio.duration) bar.style.width = (audio.currentTime/audio.duration*100)+'%';
+}
+
+/* ---------- Media Session (telefoon/TV-bediening) ---------- */
+function updateMediaSession(t){
+  if (!('mediaSession' in navigator)) return;
+  try{
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title:t.title, artist:t.artist, album:'Rodenttube Kids',
+      artwork:[{src:t.poster, sizes:'512x512', type:'image/jpeg'}]
+    });
+    navigator.mediaSession.setActionHandler('play', ()=>audio.play());
+    navigator.mediaSession.setActionHandler('pause', ()=>audio.pause());
+    navigator.mediaSession.setActionHandler('nexttrack', ()=>playNext(false));
+    navigator.mediaSession.setActionHandler('previoustrack', playPrev);
+    navigator.mediaSession.setActionHandler('seekto', d => { if (d.seekTime!=null) audio.currentTime = d.seekTime; });
+  }catch(e){}
+}
+
+/* ---------- player-events ---------- */
+$('btn-play').addEventListener('click', () => {
+  if (state.current === -1){ if (state.view.length) setCurrent(state.view[0], true); return; }
+  audio.paused ? audio.play().catch(()=>{}) : audio.pause();
+});
+$('player').addEventListener('click', e => {
+  if (e.target.tagName !== 'INPUT' && e.target.tagName !== 'SELECT' && !e.target.closest('button')) openFullscreen();
+});
+$('btn-next').addEventListener('click', ()=>playNext(false));
+$('btn-prev').addEventListener('click', playPrev);
+$('btn-fav').addEventListener('click', ()=>toggleFavorite(state.current));
+$('btn-shuffle').addEventListener('click', () => {
+  state.shuffle = !state.shuffle; store.set('shuffle', state.shuffle); syncToggles();
+  toast('Shuffle '+(state.shuffle?'aan':'uit'));
+});
+$('btn-repeat').addEventListener('click', () => {
+  state.repeat = state.repeat==='off' ? 'all' : state.repeat==='all' ? 'one' : 'off';
+  store.set('repeat', state.repeat); syncToggles();
+  toast('Herhalen: '+({off:'uit',all:'hele lijst',one:'dit nummer'})[state.repeat]);
+});
+function syncToggles(){
+  $('btn-shuffle').setAttribute('aria-pressed', state.shuffle?'true':'false');
+  $('btn-repeat').setAttribute('aria-pressed', state.repeat!=='off'?'true':'false');
+  $('btn-repeat').setAttribute('aria-label', 'Herhalen: '+state.repeat);
+  $('repeat-badge').hidden = state.repeat !== 'one';
+}
+$('btn-shuffle-play').addEventListener('click', () => {
+  state.shuffle = true; store.set('shuffle', true); syncToggles();
+  const pool = state.view.length ? state.view : state.tracks.map(t=>t.index);
+  if (pool.length){ setCurrent(pool[Math.floor(Math.random()*pool.length)], true); showWatch(); }
+});
+$('btn-share').addEventListener('click', async () => {
+  const t = state.tracks[state.current]; if (!t){ toast('Kies eerst een nummer.'); return; }
+  const url = location.origin + location.pathname + '?nummer=' + t.id;
+  try{
+    if (navigator.share) await navigator.share({title:t.title+' — Rodenttube Kids', url});
+    else{ await navigator.clipboard.writeText(url); toast('Link gekopieerd!'); }
+  }catch(e){ if (e && e.name !== 'AbortError') toast(url); }
+});
+
+const seek = $('seek');
+seek.addEventListener('input', () => {
+  state.seeking = true;
+  seek.style.setProperty('--fill', (seek.value/10)+'%');
+  if (isFinite(audio.duration)) $('time-cur').textContent = fmt(seek.value/1000*audio.duration);
+});
+seek.addEventListener('change', () => {
+  if (isFinite(audio.duration)) audio.currentTime = seek.value/1000*audio.duration;
+  state.seeking = false;
+});
+/* ---------- snel spoelen: 5 seconden per stap ---------- */
+let lastSkip = 0;
+function skip(dir, held){
+  if (!isFinite(audio.duration) || (held && Date.now() - lastSkip < 200)) return;
+  lastSkip = Date.now();
+  audio.currentTime = Math.min(audio.duration, Math.max(0, audio.currentTime + dir*5));
+}
+['seek','fs-seek'].forEach(id => $(id).addEventListener('keydown', e => {
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  e.preventDefault(); skip(e.key === 'ArrowLeft' ? -1 : 1, e.repeat);
+}));
+$('speed').addEventListener('change', e => { audio.playbackRate = Number(e.target.value); });
+$('sleep').addEventListener('change', e => {
+  const min = Number(e.target.value);
+  state.sleepUntil = min ? Date.now()+min*60000 : 0;
+  toast(min ? 'Slaaptimer: pauzeert over '+min+' minuten' : 'Slaaptimer uit');
+});
+setInterval(() => {
+  if (!state.sleepUntil){ $('sleep-label').textContent=''; return; }
+  const left = state.sleepUntil - Date.now();
+  if (left <= 0){ state.sleepUntil = 0; $('sleep').value = '0'; audio.pause(); toast('Slaaptimer: gepauzeerd. Welterusten!'); }
+  else $('sleep-label').textContent = 'Slaap '+fmt(left/1000);
+}, 1000);
+
+let lastSave = 0;
+audio.addEventListener('timeupdate', () => {
+  if (!state.seeking && isFinite(audio.duration) && audio.duration){
+    seek.value = Math.round(audio.currentTime/audio.duration*1000);
+    seek.style.setProperty('--fill', (seek.value/10)+'%');
+    const fsSeek = $('fs-seek');
+    if (fsSeek) { fsSeek.value = seek.value; fsSeek.style.setProperty('--fill', (seek.value/10)+'%'); }
+  }
+  $('time-cur').textContent = fmt(audio.currentTime);
+  updateCardProgress();
+  const now = Date.now();
+  if (now - lastSave > 5000 && state.current >= 0){
+    lastSave = now;
+    store.set('last', {src:state.tracks[state.current].src, time:audio.currentTime});
+  }
+});
+audio.addEventListener('loadedmetadata', () => { $('time-dur').textContent = fmt(audio.duration); });
+audio.addEventListener('play', () => {
+  $('icon-play').toggleAttribute('hidden', true); $('icon-pause').toggleAttribute('hidden', false); refreshCards();
+  const fsPlay = $('fs-play');
+  if (fsPlay) fsPlay.textContent = '⏸';
+  const t = state.tracks[state.current];
+  if (t && audio.currentTime < 2){
+    state.played++; store.set('played', state.played); updateStats();
+    state.recent = [t.src].concat(state.recent.filter(s=>s!==t.src)).slice(0,20);
+    store.set('recent', state.recent);
+  }
+});
+['pause','ended'].forEach(ev => audio.addEventListener(ev, () => {
+  $('icon-play').toggleAttribute('hidden', false); $('icon-pause').toggleAttribute('hidden', true); refreshCards();
+  const fsPlay = $('fs-play');
+  if (fsPlay) fsPlay.textContent = '▶';
+}));
+audio.addEventListener('ended', () => playNext(true));
+audio.addEventListener('error', () => { if (audio.dataset.src) toast('Kan dit nummer niet laden. Controleer je verbinding.'); });
+
+/* ---------- zoeken / filter / sorteren ---------- */
+$('search-input').addEventListener('input', applyView);
+$('sort').addEventListener('change', e => { state.sort = e.target.value; applyView(); });
+document.querySelectorAll('.chip').forEach(chip => chip.addEventListener('click', () => {
+  state.filter = chip.dataset.filter;
+  document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed', c===chip?'true':'false'));
+  applyView();
+}));
+
+/* ---------- Fullscreen Player ---------- */
+function openFullscreen(){
+  const t = state.tracks[state.current];
+  if (!t) return;
+  $('fs-poster').src = t.poster;
+  $('fs-poster').alt = t.title;
+  $('fullscreen-player').querySelector('h2').textContent = t.title;
+  $('fullscreen-player').querySelector('p').textContent = t.artist;
+  $('fs-seek').value = isFinite(audio.duration) ? Math.round(audio.currentTime/audio.duration*1000) : 0;
+  $('fs-seek').max = 1000;
+  $('fullscreen-player').removeAttribute('hidden');
+  document.body.style.overflow = 'hidden';
+  $('fs-play').focus();
+}
+function closeFullscreen(){
+  $('fullscreen-player').setAttribute('hidden', '');
+  document.body.style.overflow = '';
+  const c = $('card-'+state.current);
+  if (docked()) $('watch-poster').focus(); else if (c) c.focus(); else $('btn-play').focus();
+}
+$('watch-poster').addEventListener('click', openFullscreen);
+$('fs-close').addEventListener('click', closeFullscreen);
+$('fullscreen-player').querySelector('#fs-seek').addEventListener('input', e => {
+  if (isFinite(audio.duration)) audio.currentTime = e.target.value/1000*audio.duration;
+});
+$('fs-play').addEventListener('click', () => {
+  if (state.current === -1){ if (state.view.length) setCurrent(state.view[0], true); return; }
+  audio.paused ? audio.play().catch(()=>{}) : audio.pause();
+});
+$('fs-prev').addEventListener('click', playPrev);
+$('fs-next').addEventListener('click', () => playNext(false));
+
+/* ---------- toetsenbord & TV-afstandsbediening ---------- */
+// Van boven naar beneden; op de kijkpagina staat de speler bovenaan, anders onderaan.
+function navZones(){
+  const zones = ['.toolbar input, .toolbar select, .toolbar button', '#grid .card'];
+  zones[docked() ? 'unshift' : 'push']('#watch button, #watch a, #watch input, #watch select');
+  return zones
+    .map(sel => Array.from(document.querySelectorAll(sel)).filter(el => el.getClientRects().length))
+    .filter(zone => zone.length);
+}
+function moveFocus(key){
+  const zones = navZones();
+  const el = document.activeElement.closest('.card') || document.activeElement;
+  const z = zones.findIndex(zone => zone.includes(el));
+  const box = o => o.getBoundingClientRect();
+  const midX = o => box(o).left + box(o).width/2;
+  let next;
+  if (z === -1) next = document.querySelector('#grid .card') || $('search-input');
+  else if (key === 'ArrowLeft' || key === 'ArrowRight'){
+    next = zones[z][zones[z].indexOf(el) + (key === 'ArrowLeft' ? -1 : 1)];
+  } else {
+    const dir = key === 'ArrowDown' ? 1 : -1;
+    let pool = zones[z].filter(o => dir > 0 ? box(o).top >= box(el).bottom-1 : box(o).bottom <= box(el).top+1);
+    if (!pool.length) pool = zones[z+dir] || [];
+    if (pool.length){
+      const edge = o => dir > 0 ? box(o).top : -box(o).bottom;
+      const first = box(pool.reduce((a,b) => edge(b) < edge(a) ? b : a));
+      next = pool.filter(o => box(o).top < first.bottom && box(o).bottom > first.top)
+        .sort((a,b) => Math.abs(midX(a)-midX(el)) - Math.abs(midX(b)-midX(el)))[0];
+    } else if (dir < 0) window.scrollTo(0,0);
+  }
+  if (!next) return;
+  if (next.classList.contains('card')){
+    next.focus({preventScroll:true}); next.scrollIntoView({block:'center'});
+  } else if (docked() && $('watch').contains(next)){
+    window.scrollTo(0,0); next.focus({preventScroll:true});
+  } else next.focus();
+}
+
+/* ---------- Xbox Gamepad API ---------- */
+const gamepadState = {};
+function pressedOnce(name, down){
+  const hit = down && !gamepadState[name];
+  gamepadState[name] = down;
+  return hit;
+}
+function pressA(){
+  const el = document.activeElement;
+  if (el.classList.contains('card')) toggleTrack(Number(el.id.replace('card-','')));
+  else if (el.tagName === 'SELECT'){
+    el.selectedIndex = (el.selectedIndex+1) % el.options.length;
+    el.dispatchEvent(new Event('change'));
+  } else el.click();
+}
+let listFocus = null;
+function togglePlayerFocus(){
+  const el = document.activeElement;
+  let target = $('btn-play');
+  if ($('watch').contains(el)){
+    target = listFocus && listFocus.isConnected && listFocus.getClientRects().length ? listFocus
+      : $('card-'+state.current) || document.querySelector('#grid .card') || $('search-input');
+    target.scrollIntoView({block:'center'});
+  } else listFocus = el === document.body ? null : el;
+  document.body.classList.add('pad');
+  if (target.id === 'btn-play' && docked()) window.scrollTo(0,0);
+  target.focus({preventScroll:true});
+  toast(target.id === 'btn-play' ? 'Speler' : 'Muzieklijst');
+}
+function handleGamepad(){
+  if (!navigator.getGamepads) return;
+  // niet op naam filteren: Firefox noemt een Xbox-controller vaak "xinput"
+  const pads = Array.from(navigator.getGamepads()).filter(Boolean);
+  const gp = pads.find(p => p.mapping === 'standard') || pads[0];
+  if (!gp) return;
+  const down = i => !!gp.buttons[i]?.pressed;
+  const left = pressedOnce('left', down(14) || gp.axes[0] < -0.5);
+  const right = pressedOnce('right', down(15) || gp.axes[0] > 0.5);
+  const up = pressedOnce('up', down(12) || gp.axes[1] < -0.5);
+  const dn = pressedOnce('down', down(13) || gp.axes[1] > 0.5);
+  if (gp.buttons.some(x => x.pressed)) document.body.classList.add('pad');
+  const a = pressedOnce('a', down(0));
+  const b = pressedOnce('b', down(1));
+  const select = pressedOnce('select', down(8) || down(9));
+
+  if ($('ag-overlay').style.display === 'flex'){
+    $('ag-accept').focus();
+    if (a) pressA();
+    return;
+  }
+  const dir = (down(15) || gp.axes[0] > 0.5) - (down(14) || gp.axes[0] < -0.5);
+  if (dir && ['seek','fs-seek'].includes(document.activeElement.id)){ skip(dir, !(left || right)); return; }
+  const isFullscreen = !$('fullscreen-player').hasAttribute('hidden');
+  if (select){ isFullscreen ? closeFullscreen() : togglePlayerFocus(); return; }
+  if (isFullscreen){
+    const list = ['fs-prev','fs-play','fs-next','fs-close'].map($);
+    const i = list.indexOf(document.activeElement);
+    if (left || up) list[Math.max(0, i-1)].focus();
+    else if (right || dn) list[Math.min(list.length-1, i+1)].focus();
+    else if (a) pressA();
+    else if (b) closeFullscreen();
+    return;
+  }
+  if (left) moveFocus('ArrowLeft');
+  else if (right) moveFocus('ArrowRight');
+  else if (up) moveFocus('ArrowUp');
+  else if (dn) moveFocus('ArrowDown');
+  else if (a) pressA();
+}
+setInterval(handleGamepad, 50);
+
+document.addEventListener('keydown', e => {
+  if ($('ag-overlay').style.display === 'flex') return;
+  if (e.altKey || e.ctrlKey || e.metaKey) return;
+  const el = document.activeElement || document.body;
+  const isFullscreen = !$('fullscreen-player').hasAttribute('hidden');
+
+  if (e.key === 'MediaFastForward' || e.key === 'MediaRewind'){
+    e.preventDefault(); skip(e.key === 'MediaRewind' ? -1 : 1, e.repeat); return;
+  }
+  if (e.key.startsWith('Arrow')){
+    if (isFullscreen) return;
+    const horizontal = e.key === 'ArrowLeft' || e.key === 'ArrowRight';
+    if (el.type === 'range' && horizontal) return;
+    if (el.type === 'search' && horizontal){
+      // pas uit de zoekbalk als de cursor al aan de rand van de tekst staat
+      const edge = e.key === 'ArrowLeft' ? 0 : el.value.length;
+      if (el.selectionStart !== edge || el.selectionEnd !== edge) return;
+    }
+    e.preventDefault(); moveFocus(e.key); return;
+  }
+  // sommige TV-browsers openen een keuzelijst niet vanzelf met OK
+  if (e.key === 'Enter' && el.tagName === 'SELECT'){
+    e.preventDefault();
+    if (el.showPicker) el.showPicker(); else pressA();
+    return;
+  }
+  const typing = el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.tagName === 'TEXTAREA';
+  if (typing) return;
+  if (e.key === '/'){ e.preventDefault(); $('search-input').focus(); }
+  else if (e.key === ' ' && el === document.body){ e.preventDefault(); $('btn-play').click(); }
+  else if (e.key.toLowerCase() === 'j') skip(-1, e.repeat);
+  else if (e.key.toLowerCase() === 'l') skip(1, e.repeat);
+  else if (e.key.toLowerCase() === 'n') playNext(false);
+  else if (e.key.toLowerCase() === 'p') playPrev();
+  else if (e.key.toLowerCase() === 's') $('btn-shuffle').click();
+  else if (e.key.toLowerCase() === 'r') $('btn-repeat').click();
+  else if (e.key.toLowerCase() === 'f') toggleFavorite(state.current);
+  else if (e.key.toLowerCase() === 'c') $('btn-share').click();
+  else if (e.key.toLowerCase() === 'd' || (e.key === ' ' && el.id === 'btn-download')){
+    e.preventDefault();
+    if (state.current >= 0) $('btn-download').click(); else toast('Kies eerst een nummer.');
+  }
+  else if (e.key.toLowerCase() === 'm'){ audio.muted = !audio.muted; toast(audio.muted?'Gedempt':'Geluid aan'); }
+  else if (e.key === 'Escape' && isFullscreen) closeFullscreen();
+});
+
+/* ---------- start ---------- */
+syncToggles();
+loadContent().catch(err => {
+  $('status').className = 'error';
+  $('status').textContent = 'Oeps! '+err.message;
+});
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')){
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
 </body>
-
 </html>
