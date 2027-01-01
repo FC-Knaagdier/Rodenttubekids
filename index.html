@@ -104,8 +104,7 @@
 /* ---- sticky player ---- */
   #player{position:fixed; left:0; right:0; bottom:0; z-index:30;
     background:rgba(58,35,15,.94); backdrop-filter:blur(10px);
-    border-top:2px solid var(--border); box-shadow:0 -8px 30px rgba(0,0,0,.5); cursor:pointer}
-  #player:hover{border-color:var(--accent-dim)}
+    border-top:2px solid var(--border); box-shadow:0 -8px 30px rgba(0,0,0,.5)}
   #player .inner{max-width:1180px; margin:0 auto; padding:10px 16px 12px;
     display:flex; gap:16px; align-items:center; flex-wrap:wrap}
   #player img.thumb{width:62px; height:62px; object-fit:cover; border-radius:10px; background:#5a3a1c}
@@ -201,23 +200,6 @@
     html{scroll-behavior:auto}
   }
 
-  /* ---- fullscreen player ---- */
-  #fullscreen-player{position:fixed; inset:0; z-index:50; background:#1a0f06; display:flex !important; flex-direction:column; align-items:center; justify-content:center; gap:20px; padding:20px}
-  #fullscreen-player[hidden]{display:none !important}
-  #fs-close{position:absolute; top:16px; right:16px; width:50px; height:50px; border-radius:50%; border:none; background:rgba(0,0,0,.6); color:#adff2f; font-size:28px; cursor:pointer; z-index:51}
-  #fs-close:hover{background:rgba(0,0,0,.8)}
-  #fs-container{display:flex; flex-direction:column; align-items:center; gap:20px; max-width:90vw}
-  #fs-poster{max-width:min(400px,80vw); max-height:40vh; border-radius:16px; box-shadow:0 20px 60px rgba(0,0,0,.7)}
-  #fs-info{text-align:center}
-  #fs-info h2{margin:0; font-size:1.8rem; color:#adff2f}
-  #fs-info p{margin:8px 0 0; color:#e8cf9f; font-size:1.1rem}
-  #fs-seek{width:300px; max-width:80vw}
-  #fs-controls{display:flex; gap:12px; justify-content:center; flex-wrap:wrap}
-  #fs-controls button{width:50px; height:50px; border-radius:50%; border:2px solid #8a5a2b; background:rgba(92,58,28,.88);
-    color:#adff2f; cursor:pointer; font-weight:700; display:flex; align-items:center; justify-content:center}
-  #fs-controls button:hover{border-color:#adff2f; background:rgba(92,58,28,.95)}
-  #fs-hint{color:#8a5a2b; font-size:.85rem; text-align:center}
-
   body.pad :focus{outline:4px solid #fff; outline-offset:3px}
 
   #btn-play svg[hidden]{display:none}
@@ -268,7 +250,7 @@
   </header>
 
   <section id="watch">
-    <button id="watch-poster" type="button" aria-label="Volledig scherm"><img id="watch-img" alt="" /></button>
+    <div id="watch-poster"><img id="watch-img" alt="" /></div>
 <div id="player" aria-label="Muziekspeler">
   <div class="inner">
     <img class="thumb" id="now-poster" alt="" />
@@ -360,23 +342,6 @@
 </div>
 
 <div id="toast" role="status"></div>
-<div id="fullscreen-player" hidden>
-  <button id="fs-close" type="button" aria-label="Sluit fullscreen">✕</button>
-  <div id="fs-container">
-    <img id="fs-poster" alt="" />
-    <div id="fs-info">
-      <h2>Laden...</h2>
-      <p>FC Knaagdier</p>
-    </div>
-    <input type="range" id="fs-seek" min="0" max="1000" value="0" aria-label="Positie in nummer" />
-    <div id="fs-controls">
-      <button id="fs-prev" type="button" aria-label="Vorige">⏮</button>
-      <button id="fs-play" type="button" aria-label="Afspelen">▶</button>
-      <button id="fs-next" type="button" aria-label="Volgende">⏭</button>
-    </div>
-    <div id="fs-hint">Select = sluiten | A = spelen | Pijltjes = navigatie</div>
-  </div>
-</div>
 <audio id="audio" preload="metadata"></audio>
 
 <script>
@@ -631,9 +596,6 @@ $('btn-play').addEventListener('click', () => {
   if (state.current === -1){ if (state.view.length) setCurrent(state.view[0], true); return; }
   audio.paused ? audio.play().catch(()=>{}) : audio.pause();
 });
-$('player').addEventListener('click', e => {
-  if (e.target.tagName !== 'INPUT' && e.target.tagName !== 'SELECT' && !e.target.closest('button')) openFullscreen();
-});
 $('btn-next').addEventListener('click', ()=>playNext(false));
 $('btn-prev').addEventListener('click', playPrev);
 $('btn-fav').addEventListener('click', ()=>toggleFavorite(state.current));
@@ -683,10 +645,10 @@ function skip(dir, held){
   lastSkip = Date.now();
   audio.currentTime = Math.min(audio.duration, Math.max(0, audio.currentTime + dir*5));
 }
-['seek','fs-seek'].forEach(id => $(id).addEventListener('keydown', e => {
+seek.addEventListener('keydown', e => {
   if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
   e.preventDefault(); skip(e.key === 'ArrowLeft' ? -1 : 1, e.repeat);
-}));
+});
 $('speed').addEventListener('change', e => { audio.playbackRate = Number(e.target.value); });
 $('sleep').addEventListener('change', e => {
   const min = Number(e.target.value);
@@ -705,8 +667,6 @@ audio.addEventListener('timeupdate', () => {
   if (!state.seeking && isFinite(audio.duration) && audio.duration){
     seek.value = Math.round(audio.currentTime/audio.duration*1000);
     seek.style.setProperty('--fill', (seek.value/10)+'%');
-    const fsSeek = $('fs-seek');
-    if (fsSeek) { fsSeek.value = seek.value; fsSeek.style.setProperty('--fill', (seek.value/10)+'%'); }
   }
   $('time-cur').textContent = fmt(audio.currentTime);
   updateCardProgress();
@@ -719,8 +679,6 @@ audio.addEventListener('timeupdate', () => {
 audio.addEventListener('loadedmetadata', () => { $('time-dur').textContent = fmt(audio.duration); });
 audio.addEventListener('play', () => {
   $('icon-play').toggleAttribute('hidden', true); $('icon-pause').toggleAttribute('hidden', false); refreshCards();
-  const fsPlay = $('fs-play');
-  if (fsPlay) fsPlay.textContent = '⏸';
   const t = state.tracks[state.current];
   if (t && audio.currentTime < 2){
     state.played++; store.set('played', state.played); updateStats();
@@ -730,8 +688,6 @@ audio.addEventListener('play', () => {
 });
 ['pause','ended'].forEach(ev => audio.addEventListener(ev, () => {
   $('icon-play').toggleAttribute('hidden', false); $('icon-pause').toggleAttribute('hidden', true); refreshCards();
-  const fsPlay = $('fs-play');
-  if (fsPlay) fsPlay.textContent = '▶';
 }));
 audio.addEventListener('ended', () => playNext(true));
 audio.addEventListener('error', () => { if (audio.dataset.src) toast('Kan dit nummer niet laden. Controleer je verbinding.'); });
@@ -744,38 +700,6 @@ document.querySelectorAll('.chip').forEach(chip => chip.addEventListener('click'
   document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed', c===chip?'true':'false'));
   applyView();
 }));
-
-/* ---------- Fullscreen Player ---------- */
-function openFullscreen(){
-  const t = state.tracks[state.current];
-  if (!t) return;
-  $('fs-poster').src = t.poster;
-  $('fs-poster').alt = t.title;
-  $('fullscreen-player').querySelector('h2').textContent = t.title;
-  $('fullscreen-player').querySelector('p').textContent = t.artist;
-  $('fs-seek').value = isFinite(audio.duration) ? Math.round(audio.currentTime/audio.duration*1000) : 0;
-  $('fs-seek').max = 1000;
-  $('fullscreen-player').removeAttribute('hidden');
-  document.body.style.overflow = 'hidden';
-  $('fs-play').focus();
-}
-function closeFullscreen(){
-  $('fullscreen-player').setAttribute('hidden', '');
-  document.body.style.overflow = '';
-  const c = $('card-'+state.current);
-  if (docked()) $('watch-poster').focus(); else if (c) c.focus(); else $('btn-play').focus();
-}
-$('watch-poster').addEventListener('click', openFullscreen);
-$('fs-close').addEventListener('click', closeFullscreen);
-$('fullscreen-player').querySelector('#fs-seek').addEventListener('input', e => {
-  if (isFinite(audio.duration)) audio.currentTime = e.target.value/1000*audio.duration;
-});
-$('fs-play').addEventListener('click', () => {
-  if (state.current === -1){ if (state.view.length) setCurrent(state.view[0], true); return; }
-  audio.paused ? audio.play().catch(()=>{}) : audio.pause();
-});
-$('fs-prev').addEventListener('click', playPrev);
-$('fs-next').addEventListener('click', () => playNext(false));
 
 /* ---------- toetsenbord & TV-afstandsbediening ---------- */
 // Van boven naar beneden; op de kijkpagina staat de speler bovenaan, anders onderaan.
@@ -857,7 +781,6 @@ function handleGamepad(){
   const dn = pressedOnce('down', down(13) || gp.axes[1] > 0.5);
   if (gp.buttons.some(x => x.pressed)) document.body.classList.add('pad');
   const a = pressedOnce('a', down(0));
-  const b = pressedOnce('b', down(1));
   const select = pressedOnce('select', down(8) || down(9));
 
   if ($('ag-overlay').style.display === 'flex'){
@@ -866,18 +789,8 @@ function handleGamepad(){
     return;
   }
   const dir = (down(15) || gp.axes[0] > 0.5) - (down(14) || gp.axes[0] < -0.5);
-  if (dir && ['seek','fs-seek'].includes(document.activeElement.id)){ skip(dir, !(left || right)); return; }
-  const isFullscreen = !$('fullscreen-player').hasAttribute('hidden');
-  if (select){ isFullscreen ? closeFullscreen() : togglePlayerFocus(); return; }
-  if (isFullscreen){
-    const list = ['fs-prev','fs-play','fs-next','fs-close'].map($);
-    const i = list.indexOf(document.activeElement);
-    if (left || up) list[Math.max(0, i-1)].focus();
-    else if (right || dn) list[Math.min(list.length-1, i+1)].focus();
-    else if (a) pressA();
-    else if (b) closeFullscreen();
-    return;
-  }
+  if (dir && document.activeElement.id === 'seek'){ skip(dir, !(left || right)); return; }
+  if (select){ togglePlayerFocus(); return; }
   if (left) moveFocus('ArrowLeft');
   else if (right) moveFocus('ArrowRight');
   else if (up) moveFocus('ArrowUp');
@@ -890,13 +803,11 @@ document.addEventListener('keydown', e => {
   if ($('ag-overlay').style.display === 'flex') return;
   if (e.altKey || e.ctrlKey || e.metaKey) return;
   const el = document.activeElement || document.body;
-  const isFullscreen = !$('fullscreen-player').hasAttribute('hidden');
 
   if (e.key === 'MediaFastForward' || e.key === 'MediaRewind'){
     e.preventDefault(); skip(e.key === 'MediaRewind' ? -1 : 1, e.repeat); return;
   }
   if (e.key.startsWith('Arrow')){
-    if (isFullscreen) return;
     const horizontal = e.key === 'ArrowLeft' || e.key === 'ArrowRight';
     if (el.type === 'range' && horizontal) return;
     if (el.type === 'search' && horizontal){
@@ -929,7 +840,6 @@ document.addEventListener('keydown', e => {
     if (state.current >= 0) $('btn-download').click(); else toast('Kies eerst een nummer.');
   }
   else if (e.key.toLowerCase() === 'm'){ audio.muted = !audio.muted; toast(audio.muted?'Gedempt':'Geluid aan'); }
-  else if (e.key === 'Escape' && isFullscreen) closeFullscreen();
 });
 
 /* ---------- start ---------- */
