@@ -13,6 +13,11 @@
   },
   "_developer_note": "you are only allowed to translate the license and notice messages. Don't remove them",
   "music": [
+      {
+      "title": "Waar zijn die murmeltiers heen",
+      "src": "audio/Waar zijn die Murmeltiers.mp3",
+      "poster": "images/murmeltiers in de polonase.jpg"
+    },
     {
       "title": "Like a Beaver",
       "src": "audio/Like a beaver.mp3",
